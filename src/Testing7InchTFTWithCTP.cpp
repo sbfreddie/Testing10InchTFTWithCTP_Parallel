@@ -36,41 +36,93 @@ volatile uint16_t    yPositionOfTouchedSpot = 0;      // This varible is for the
 
 
 /*********************************************************************************************************************
-/// @brief This is the instantiation for the DS3231 Clock Chip.
-/// This device lives on the One Wire bus 0, at address 0x68.
+* /// @brief This is the instantiation for the DS3231 Clock Chip.
+* /// This device lives on the One Wire (TWI) bus 0, at address 0x68.
+* ///
+* /// @brief This instantiates the class for reading and writing to the RTC EEPROM (AT24C32) 0 -> 0xFFF contained on
+* /// DS3231 Clock Chip board.
+* /// This device lives on the One Wire (TWI) bus 0, at address 0x50.
 *********************************************************************************************************************/
-DS3231RTC DS3231Clock;
-
-
-// This is the instantiation for the BME680 temp, pressure, humidity, air quality sensor.
-// max 2 sensors on one bus, addresses can be:
-// 118 or 119 Decimal == 0x76 -> 0x77  Hexidecimal.
-// i2c speed can be 100kHz, 400kHz or 1Mhz.
-// This sensor is located on the One Wire bus 2, at address 0x77.
-BME680_Class BME680Sensor;  ///< Create an instance of the BME680 class.
+#if defined(DS3231_INSTALLED)
+    DS3231RTC DS3231Clock;
+    AT24C32 eepromMemory(7);
+#endif
 
 
 /*********************************************************************************************************************
-/// @brief This instantiates the class for reading and writing to the RTC EEPROM (AT24C32) 0 -> 0xFFF.
-/// This device lives on the One Wire bus 0, at address 0x50.
+* /// @brief This is the instantiation for the BME680 Temperature, Humidity, and Pressure Sensor.
+* /// Max 2 sensors on One Wire (TWI) bus, addresses can be:
+* ///   118 or 119 Decimal == 0x76 -> 0x77  Hexidecimal.
+* ///   i2c speed can be 100kHz, 400kHz or 1Mhz.
+* ///   This sensor is located on the One Wire (TWI) bus 0, at address 0x77.
 *********************************************************************************************************************/
-AT24C32 eepromMemory(7);
+#if defined(BME680_INSTALLED)
+    BME680_Class BME680Sensor;  // Create an instance of the BME680 class.
+    const float seaLevel = 1013.25;
+#endif
 
 
 /*********************************************************************************************************************
-/// @brief This is the instantiation for the INA226 current, voltage, power sensor.
-/// This devices lives on the One Wire bus 1, at address 0x40 (decimal 64).
+* /// @brief This is the instantiation for the TMP117 Temp Sensor Chip.
+* /// Valid Addresses for TMP117 are:
+* ///   max 4 sensors on one bus (TWI), addresses can be:
+* ///   0x48 -> 0x4B Hexidecimal.
+* ///   This sensor is located on the One Wire bus 0, at address 0x48.
 *********************************************************************************************************************/
-INA226 WIVSensor(64, &Wire);
+#if defined(TMP117_INSTALLED)
+    TMP117 tmp117TempSen(0x48, &Wire2);  // Create instance of the TMP117 class.
+#endif
 
 
 /*********************************************************************************************************************
-/// @brief This is the instantiation for the SunRise/SunSet Class which calculates the time of the Sunrise and the Sunset
-/// for the local latitude and longitude.
+* /// @brief This is the instantiation for the TSL2561 Light Sensor (Visible spectrum and IR spectrum)
+* /// @param OneWire bus.
+* /// This sensor lives at address 0x29, 0x39, or 0x49 on the One Wire bus, depending on the jumpers on
+* /// the board.
+* /// This sensor is located on the One Wire (TWI) bus 0, set at address 0x39.
+*********************************************************************************************************************/
+#if defined(TSL2561_INSTALLED)
+    Tsl2561 LuxSensor(Wire);
+    uint16_t scaledFull = 0, scaledIr = 0;
+    uint32_t full = 0, ir = 0, milliLux = 0;
+    uint8_t id;
+    bool gain = 0;
+    Tsl2561::exposure_t exposure;
+    Tsl2561::address_t addr[] = { Tsl2561::ADDR_GND, Tsl2561::ADDR_FLOAT, Tsl2561::ADDR_VDD }; 
+    bool LuxSensorPresent = false;
+#endif
+
+
+/*********************************************************************************************************************
+* /// @brief This is the instantiation for the PMS7003 air particulate Sensor.
+* /// @param This device is a Serial (RS232) device.
+* /// This sensor lives at Serial Port 8.
+*********************************************************************************************************************/
+#if defined(PMS7003_INSTALLED)
+    PMS pms7003Sensor(Serial8);
+
+    PMS7003 pms7003Sensor = PMS7003();
+    bool sensorAwake = false;
+    uint8_t numberOfSentences = 0;
+#endif
+
+
+/*********************************************************************************************************************
+* /// @brief This is the instantiation for the INA226 current, voltage, power sensor.
+* /// This devices lives on the One Wire bus 0, at address 0x40 (decimal 64).
+*********************************************************************************************************************/
+#if defined(INA226_INSTALLED)
+    INA226 WIVSensor(64, &Wire);
+#endif
+
+/*********************************************************************************************************************
+* /// @brief This is the instantiation for the SunRise/SunSet Class which calculates the time of the Sunrise and the Sunset
+* /// for the local latitude and longitude.
 *********************************************************************************************************************/
 SunSet sun;
 
 /* This is what I use for my home */
+// FIX THIS to get the lat, long, and DST offset from the GPS before calculating the sunrise and sunset.
 volatile float LATITUDE = 38.407993;
 volatile float LONGITUDE = -82.406982;
 volatile int8_t DST_OFFSET = -4;
@@ -85,16 +137,6 @@ volatile double nauticalsunrise;
 volatile double nauticalsunset;
 volatile double customsunrise;
 volatile double customsunset;
-
-
-/*********************************************************************************************************************
-* These definitions are for the PMS7003 air particulate Sensor.
-*********************************************************************************************************************/
-//PMS pms7003Sensor(Serial8);
-//PMS7003 pms7003Sensor = PMS7003();
-
-//bool sensorAwake = false;
-//uint8_t numberOfSentences = 0;
 
 
 /*********************************************************************************************************************
@@ -118,25 +160,6 @@ volatile bool SensorCurrentA = false;
 volatile bool SensorPowermW = false;
 volatile bool SensorPoweruW = false;
 volatile bool SensorPowerW = false;
-
-
-/*********************************************************************************************************************
-* /// @brief This is the instantiation for the TSL2561 Light Sensor (Visible spectrum and IR spectrum)
-* /// @param OneWire bus.
-* /// This sensor lives at address 0x29, 0x39, or 0x49 on the One Wire bus, depending on the jumpers on
-* /// the board.
-* /// This sensor is located on the One Wire bus 2, set at address 0x39.
-*********************************************************************************************************************/
-/*
-Tsl2561 LuxSensor(Wire2);
-uint16_t scaledFull = 0, scaledIr = 0;
-uint32_t full = 0, ir = 0, milliLux = 0;
-uint8_t id;
-bool gain = 0;
-Tsl2561::exposure_t exposure;
-Tsl2561::address_t addr[] = { Tsl2561::ADDR_GND, Tsl2561::ADDR_FLOAT, Tsl2561::ADDR_VDD }; 
-bool LuxSensorPresent = false;
-*/
 
 
 /*******************************************************************************************************************
@@ -215,7 +238,7 @@ volatile uint8_t numberOfBadPackets = 0;
 
 #define SERIAL7_RX_BUFFER_SIZE 256
 DMAMEM uint8_t Serial7ReadBuffer;
-//DMAMEM gpsData GPSReadBuffer;
+
 
 //#define SERIAL1_RX_BUFFER_SIZE 256
 //DMAMEM byte GPSReadBuffer[SERIAL1_RX_BUFFER_SIZE];
@@ -451,6 +474,7 @@ uint16_t MainLoopStatuslineDisplayTime = 50;
 
 /// @brief This boolean is for the indication of the status of the TFT present or not.
 volatile bool noTFT = true;  // True indicates no TFT present.
+int w, h;  // These are the defined width and height that is used to calculate the size of the TFT screen.
 
 /*******************************************************************************************************************
  * /// @brief These variables are for the TimeZone functions.
@@ -1010,25 +1034,6 @@ void printPVTdata(UBX_NAV_PVT_data_t *ubxDataStruct)
         }
 }
 
-
-float altitude(const int32_t press, const float seaLevel)
-    {
-        /*!****************************************************************************************
-            @brief      This converts a pressure measurement into a height in meters
-            @details    The corrected sea-level pressure can be passed into the function if it is known,
-                        otherwise the standard atmospheric pressure of 1013.25hPa is used (see
-                        https://en.wikipedia.org/wiki/Atmospheric_pressure) for details.
-            @param[in]  press    Pressure reading from BME680
-            @param[in]  seaLevel Sea-Level pressure in millibars
-            @return     floating point altitude in meters.
-        *******************************************************************************************/
-
-        static float Altitude = 44330.0 * (1.0 - pow(((float)press / 100.0) / seaLevel, 0.1903));  // Convert into meters. 
-        return (Altitude);
-    }  // of method altitude()
- 
-
-int w, h;  // These are the defined width and height that is used to calculate the size of the TFT screen.
 
 /*******************************************************************************************************************
 * These structs are for the Check for Preferences function, Set Day of the Week function, Set Master Preferences function,
@@ -2548,6 +2553,185 @@ bool updateTimeFromGPS(void)
             }
 
     }
+
+#if defined(TMP117_INSTALLED)
+    /***************************************************************************************************************
+    * This function prints the Temperature for the TMP117 High Res Temp Sensor
+    *        at the top left of the TFT Screen.
+    *   Clear TFT Sensor Data requires:
+    *       xPos:       Starting X Position.
+    *       yPos:       Starting Y Position.
+    *       Width:      Width of the blanking rectangle.
+    *       Height:     Height of the blanking rectangle.
+    *
+    *   Requires:
+    *       xPos:            X (Horizontal) position on the tft screen.
+    *       yPos:            Y (Vertical) position on the tft screen.
+    *       inDegreesF:      Boolean, if true temperature is in Degrees F, if false it is in Degrees C.
+    *       offset_temp:     The BME680 calibration offset temperature in °C to print in floating point format.
+    *
+    *   Returns:
+    *       Nothing
+    *
+    ***************************************************************************************************************/
+    void displayTMP117Temp(uint16_t xPos, uint16_t yPos, bool inDegreesF, float offset_temp)
+        {
+            clearTFTSensorData(xPos, yPos, (fontXsize * 28), (fontYsize * 4) );  // This is 24 characters wide and two characters high, starting at 0,0.
+
+            tft.setCursor (xPos, yPos);  // Set the cursor to the first printing position on TFT.
+            
+            if (inDegreesF == true)
+                {
+                    tft.print(F("TMP117Temp: "));  // Print TMP117 Temperature on TFT with trailing space(12 chars).
+                    tft.print(SensorStruct.tmp117TempF, 2);  // Print the temperature with two decimal places(6 chars).
+                    tft.print(F(" deg F"));  // Tack on degrees F to the line(6 chars).
+                    tft.setCursor (xPos, (yPos + (fontYsize * 2)));  // Set the cursor to the second line on TFT.
+                    tft.print(F("BME680 Cal. Offset in F: "));
+                    tft.print( ( ( offset_temp * 1.8 )), 2);
+                }
+            else
+                {
+                    tft.print(F("TMP117Temp: "));  // Print TMP117 Temperature on TFT with trailing space(12 chars).
+                    tft.print(SensorStruct.tmp117TempC, 2);  // Print the temperature with two decimal places(6 chars).
+                    tft.print(F(" deg C"));  // Tack on degrees C to the line(6 chars).
+                    tft.setCursor (xPos, (yPos + (fontYsize * 2)));  // Set the cursor to the second line on TFT.
+                    tft.print(F("BME680 Cal. Offset in C: "));
+                    tft.print(offset_temp, 2);
+                }
+        }
+#endif
+
+
+#if defined(BME680_INSTALLED)
+    /***************************************************************************************************************
+    * This function prints Humidity, Pressure, Air Quality, Altitude, and Temperature for the inside Sensor
+    *        at the top right of the TFT Screen.
+    *       TODO: Convert from Imperial (F) to Metric (C).
+    ***************************************************************************************************************/
+    void drawPrintInsideTempPresHum(uint16_t xPos, uint16_t yPos, float Temperature, float Baro_Pressure, float Relative_Humidity, float Gas_Sensor, float Altitude)
+        {
+            clearTFTSensorData(xPos, yPos, XRIGHT - xPos, ( yPos + (Ysize * 10) ) );
+
+            tft.setCursor (xPos, yPos);  // Set the cursor to the first printing position on TFT.
+            
+            tft.print(F("Temp: "));  // Print Temperature on TFT with trailing space.
+            tft.print(Temperature, 2);  // Print the temperature with two decimal places.
+            tft.print(F(" deg F"));  // Tack on degrees F to the line.
+            
+            tft.setCursor (xPos, yPos + (Ysize * 2));
+            tft.print(F("Pres: "));
+            tft.print(Baro_Pressure, 2);
+            tft.print(F(" InHg"));
+            
+            tft.setCursor(xPos, yPos + (Ysize * 4));
+            tft.print(F("Hum: "));
+            tft.print(Relative_Humidity, 2);
+            tft.print(F(" %"));
+            
+            tft.setCursor(xPos, yPos + (Ysize * 6));
+            tft.print(F("Gas: "));
+            tft.print(Gas_Sensor, 1);
+            tft.print(F(" KOhms"));
+                
+            tft.setCursor(xPos, yPos + (Ysize * 8));
+            tft.print(F("Alt: "));
+            tft.print(Altitude, 1);
+            tft.print(F(" Ft"));
+        }
+
+
+    /*****************************************************************************************
+    * /// @brief      This converts a pressure measurement into a height in meters
+    * /// @details    The corrected sea-level pressure can be passed into the function if it is known,
+    * ///               otherwise the standard atmospheric pressure of 1013.25hPa is used (see
+    * ///               https://en.wikipedia.org/wiki/Atmospheric_pressure) for details.
+    * /// @param[in]  press    Pressure reading from BME680
+    * /// @param[in]  seaLevel Sea-Level pressure in millibars
+    * /// @return     floating point altitude in meters.
+    *******************************************************************************************/
+    float altitude(const int32_t press, const float seaLevel)
+        {
+            static float Altitude = 44330.0 * (1.0 - pow(((float)press / 100.0) / seaLevel, 0.1903));  // Convert into meters. 
+            return (Altitude);
+        }  // of method altitude()
+
+
+    /*******************************************************************************************************************
+    * /// @brief
+    * /// This function gets the sensor data from the BME680 Temperature, Barometric Pressure, and Relative Humidity Sensor.
+    * /// Pressure is returned in the SI units of Pascals. 100 Pascals = 1 hPa = 1 millibar. Often times barometric pressure
+    * /// is reported in millibar or inches-mercury. For future reference 1 pascal =0.000295333727 inches of mercury, or
+    * /// 1 inch Hg = 3386.39 Pascal. So if you take the pascal value of say 100734 and divide by 3389.39 you'll get 29.72
+    * /// inches-Hg.
+    *
+    * /// @details
+    * /// WHEN MEASURING TEMPERATURES TWO DECIMAL PLACES IS MORE THAN ADEQUATE FOR MOST PURPOSES.
+    *
+    * /// It uses this formula to round to the nearest 2 decimal places:
+    * ///   float nearest = roundf(val * 100) / 100;  // Result: 37.78
+    *
+    * /// These other formulas round to 2 decimal places down:
+    * ///   float rounded_down = floorf(val * 100) / 100;  // Result: 37.77
+    *
+    * /// And round to 2 decimal places up:
+    * ///   float rounded_up = ceilf(val * 100) / 100;  // Result: 37.78
+    *******************************************************************************************************************/
+    void getBME680SensorData(void)
+        {
+            int32_t tempReadTemperature, tempReadhumidity, tempReadPressure, gasReadResitance;
+            float Temp;
+
+            //Start with temperature, as that data is needed for accurate compensation.
+            //Reading the temperature updates the compensators of the other functions
+            //in the background.
+            #if defined(DEBUG42)
+                Serial.println(F("\nThis is the BME680 getSensorData function."));
+            #endif
+            
+            BME680Sensor.getSensorData(tempReadTemperature, tempReadhumidity, tempReadPressure, gasReadResitance, true);
+            
+            #if defined(DEBUG42)
+                Serial.print(F("This is the getSensorData function..."));
+            #endif
+            
+            Temp = ( ( (float)tempReadTemperature ) / 100 );  // Read in °C, convert from int32_t to float, adjust by 2 decimal places, and place in Temp.
+
+            SensorStruct.BME680TemperatureC = ( ceilf( Temp * 100 ) / 100 );  // Rounded-up to nearest 2 decimal places.  
+            #if defined(DEBUG42)
+                Serial.print(F("This is the getSensorData function.  This is the (uncalibrated) Temperature in °C from the BME280 Sensor: "));
+                Serial.println(tempReadTemperature,2);
+            #endif
+
+            Temp = ( ( Temp * 1.8 ) + 32 );  // Convert °C to °F. 
+            SensorStruct.BME680TemperatureF = ( ceilf(Temp * 100) / 100 );  // Rounded-up to nearest 2 decimal places.
+            #if defined(DEBUG42)
+                Serial.print(F("This is the getSensorData function.  This is the (uncalibrated) Temperature in °F from the BME280 Sensor: "));
+                Serial.println(tempReadTemperature,2);
+            #endif
+            
+            SensorStruct.BME680Baro_Pressure = ( ( ( (float)tempReadPressure ) ) / 3389.39);  // Convert from Pascals to InHg.
+            #if defined(DEBUG42)
+                Serial.print(F("This is the getSensorData function.  This is the (unadjusted) Converted Baro Pressure in InHg from the BME280 Sensor: "));
+                Serial.println(BME680SensorStruct.Baro_Pressure,2);
+            #endif
+            
+            SensorStruct.BME680Relative_Humidity = ( ( (float)tempReadhumidity ) / 1000 );
+            #if defined(DEBUG42)
+                Serial.print(F("This is the getSensorData function.  This is the (unadjusted) Relative Humidity from the BME280 Sensor: "));
+                Serial.println(tempReadhumidity,2);
+            #endif
+            
+            SensorStruct.BME680gasSensor = ( (float)( gasReadResitance / 1000 ) );  // Change to Kohms.
+            #if defined(DEBUG42)
+                Serial.print(F("This is the getSensorData function.  This is the (unadjusted) Gas Sensor reading in KOhms from the BME280 Sensor: "));
+                Serial.println(gasReadResitance,2);
+            #endif
+
+            SensorStruct.BME680altitude = ( (altitude(tempReadPressure, seaLevel) * 3.281F ));  // Convert altitude from meters to Feet.
+
+            SensorStruct.BME680DataValid = true;  // Set the data valid flag (Producer).
+        }
+#endif
 
 
 /*******************************************************************************************************************************************
@@ -6232,6 +6416,261 @@ void setup()
     #endif
 
 
+    /*******************************************************************************************************************
+    *                     Setup TMP17 very High Accuracy Temp Sensor.
+    * This sensor is located on the Wire1 bus, pins 16 and 17 of the Teensy4.1.
+    * These are the possible Commands:
+    *   uint8_t   isConnected() - Should return 0 if device detected, otherwise any other number means bad.          
+    *   init( void (*_newDataCallback) (void) )
+    *   uint16_t    update() - Returns the contents of the configuration register.
+    *   softReset() - Resets the sensor to factory settings.
+
+    *   setAlertMode(TMP117_PMODE mode)
+    *       Possible Modes:
+    *           THERMAL
+    *           ALERT
+    *           DATA
+    *   setCallBack( void (*_newDataCallback)(void) ) - Set the callback function address without setting any other options.
+    *   setAlertCallback( void (*allert_callback)(void), uint8_t pin ) - This sets the interrupt pin used for the CallBack.
+    *   setAlertTemperature( double lowtemp, double hightemp ) - Sets the alert temperatures inside the TMP117.
+    *   setConvMode( TMP117_CMODE cmode) - Sets the Conversion Mode.
+    *       Possible Conversion Modes:
+    *           CONTINUOUS
+    *           SHUTDOWN
+    *           ONESHOT
+    *   setConvTime( TMP117_CONVT convtime ) - This command sets the temperature conversion time.
+    *       Possile Conversion Times in Seconds:
+    *           C15mS5
+    *           C125mS
+    *           C250mS
+    *           C500mS
+    *           C1S
+    *           C4S
+    *           C8S
+    *           C16S
+    *   setAveraging( TMP117_AVE ave ) - Sets the temperature averaging Mode.
+    *       Possible Averaging Modes:
+    *           NOAVE
+    *           AVE8
+    *           AVE32
+    *           AVE64
+    *
+    *   setOffsetTemperature( double offset ) - Sets the Offset of the Temperture sensor for Calibration.
+    *   setTargetTemperature( double target ) - Sets the Target Temperature.
+
+    *   double    getTemperature() - Gets the actual latest measured Temperature from the sensor.
+    *   uint16_t  getDeviceID() - Gets the Device ID burned into the internal EEPROM.
+    *   uint16_t  getDeviceRev() - Gets the Device Revision number burned into the internal EEPROM.
+    *   double    getOffsetTemperature() - Gets the offset temperture set for the Sensor.
+    *   TMP117_ALERT getAlertType() - Gets the Alert Type generated by the sensor during the last reading.
+    *       Possible Alert Types:
+    *           NOALERT
+    *           HIGHALERT
+    *           LOWALERT
+        
+    *   writeEEPROM( uint16_t data, uint8_t eeprom_nr ) - Writes into the internal EEPROM of the TMP117.
+    *   uint16_t  readEEPROM( uint8_t eeprom_nr ) - Reads from the internal EEPROM of the TMP117.
+    *   uint16_t  readConfig() - Reads the internal 16 bit configuration register.
+    *   printConfig() - Prints internal 16 bit configuration register in user readable format.
+    *******************************************************************************************************************/
+    #if defined(TMP117_INSTALLED)
+        #if defined(DEBUG)
+            Serial.println(F("\nInitializing TMP117 very High Accuracy Temp sensor..."));
+            clearStatusLine();  // Clear any leftovers in the status line.
+            tft.printStatusLine(0,myColors[1],myColors[0],"Initializing TMP117 very High Accuracy Temp sensor...");
+            delay(StatuslineDisplayTime);
+        #endif
+
+
+        numberOfSeconds = 0;
+        while ( ( (status = tmp117TempSen.isConnected()) != 0) && (numberOfSeconds < 10))
+            {
+                #if defined (DEBUG)
+                    Serial.println(F("- TMP117 sensor is not responding\n"));
+                    Serial << "Checking for connection status = 0, Status: " << status << endl;
+                    Serial.print(F("Waiting 1 second and trying again, number of seconds waited: "));
+                    Serial.println(numberOfSeconds);
+                #endif
+                delay(1000);
+                numberOfSeconds++;
+            }
+
+        if (status == 0)
+            {
+                #if defined(DEBUG)
+                    Serial.println(F("- Setting Convert Time to 500 milliseconds..."));
+                #endif
+                tmp117TempSen.setConvTime(TMP117_CONVT::C500mS);
+                delayMicroseconds(10);
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Setting Number of Averages to 32..."));
+                #endif
+                tmp117TempSen.setAveraging(TMP117_AVE::AVE32);
+                delayMicroseconds(10);
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Setting the Alert Mode to DATA..."));
+                #endif
+                tmp117TempSen.setAlertMode(TMP117_PMODE::DATA);
+                delayMicroseconds(10);
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Setting the Offset Temperature to 0..."));
+                #endif
+                tmp117TempSen.setOffsetTemperature(0);
+                delayMicroseconds(10);
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Setting Convert Mode to Continuous..."));
+                #endif
+                tmp117TempSen.setConvMode(TMP117_CMODE::CONTINUOUS);
+
+                #if defined(DEBUG)
+                    Serial.println(F("\n- Setting the Callback Function..."));
+                #endif
+                tmp117TempSen.setCallBack(processTMP117Data);
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Finished Initializing TMP117 Temp Sensor\n"));
+                    clearStatusLine();  // Clear any leftovers in the status line.
+                    tft.printStatusLine(0,myColors[1],myColors[0],"- Finished Initializing TMP117 Temp Sensor...");
+                    delay(StatuslineDisplayTime);
+                #endif
+                
+                noTMP117 = false;  // This means the TMP117 is present and working.
+            }
+        else
+            {
+                #if defined(DEBUG)
+                    Serial.print(F("- Tried to establish contact with the TMP117 10 Times over 10 Seconds - Setting noTMP117 true!\n"));
+                    clearStatusLine();  // Clear any leftovers in the status line.
+                    tft.printStatusLine(0,myColors[1],myColors[0],"- Tried to establish contact with the TMP117 10 Times over 10 Seconds - Setting noTMP117 true!...");
+                    delay(StatuslineDisplayTime);
+                #endif
+
+                noTMP117 = true;  // This means the TMP117 is missing and non-functional.
+            } 
+    #endif
+
+
+    /*******************************************************************************************************************
+    *                                       Setup the TSL2561 Luminosity Sensor.
+    * This sensor is located on the Wire2 bus address 37, pins 24 and 25 of the Teensy4.1.
+    *******************************************************************************************************************/ 
+    #if defined(TSL2561_INSTALLED)
+
+        long unsigned wait_for_LuxSensor = millis();
+        uint32_t full = 0xffffffff, ir = 0xffffffff, milliLux = 0xffffffff;
+        uint16_t scaledFull = 0xffff, scaledIr = 0xffff;
+
+        #if defined(DEBUG)
+        Serial.println(F("Checking for presense of the Luminosity Sensor TSL2561..."));
+        #endif
+
+        while(!LuxSensor.begin() && ((millis() - wait_for_LuxSensor) <= 5000UL))
+            {
+                yield();
+            }
+
+        if (!LuxSensor.begin())
+            {
+                #if defined(DEBUG)
+                    Serial.println(F("- Lux Sensor is not responding, Check wiring..."));
+                #endif
+
+                LuxSensorPresent = false;
+            }
+        else
+            {
+                LuxSensorPresent = true;
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Lux Sensor is present, Turning on the Lux Sensor..."));
+                #endif
+
+                LuxSensor.on();  // Turn on the lux sensor.
+                #if defined(DEBUG)
+                    showError(LuxSensor);
+                #endif
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Checking the Lux Sensor ID..."));
+                #endif
+                LuxSensor.id(id);  // Get the lux sensor ID.
+                #if defined(DEBUG)
+                    showError(LuxSensor);
+                #endif
+
+                #if defined(DEBUG)
+                    Serial.println(F("- Testing the Lux Sensor..."));
+                #endif
+
+                test(LuxSensor);
+
+                #if defined(DEBUG)
+                    Serial.println(F("\n- Starting Tsl2561Util autogain loop..."));
+                    Serial.println(F("- First get a reading..."));
+                #endif
+
+                LuxSensor.on();  // Turn on the Lux Sensor TSL2561.
+                LuxSensor.setSensitivity(gain, exposure);  // Set the gain (0, or 1), and exposure (0, 1, 2) into the Global LuxSensor Settings.
+                Tsl2561Util::waitNext(exposure);
+                LuxSensor.id(id);  // Get the ID from the LuxSensor settings.
+                LuxSensor.fullLuminosity(scaledFull);  // Get Full Spectrum Luminosity from the TSL2561 Sensor.
+                LuxSensor.irLuminosity(scaledIr);  // Get IR Luminosity from the TSL2561 Sensor.
+
+                if( Tsl2561Util::autoGain(LuxSensor, gain, exposure, scaledFull, scaledIr) )
+                    {
+                        if( Tsl2561Util::normalizedLuminosity(gain, exposure, full = scaledFull, ir = scaledIr) )
+                            {
+                                if( Tsl2561Util::milliLux(full, ir, milliLux, Tsl2561::packageCS(id), 5) )
+                                    {
+                                        #if defined(DEBUG_STARTUP_TSL2561)
+                                            Serial.println(F("- Converting to Lux was successful, Values are:"));
+                                            Serial.printf("- Tsl2561 Addr: 0x%02x, ID: 0x%02x, ScFull: %2u, ScIR: %2u, Full: %2lu, IR: %2lu, gain: %d, expo: %d, lux: %2lu.%03lu\n",
+                                            LuxSensor.address(), id, scaledFull, scaledIr, (unsigned long)full, (unsigned long)ir, gain, exposure, (unsigned long)milliLux/1000, (unsigned long)milliLux%1000);
+                                        #endif
+                                    }
+                                else
+                                    {
+                                        #if defined(DEBUG_STARTUP_TSL2561)
+                                            Serial.println(F("- Converting to Lux was NOT successful, Input Values were:"));
+                                            Serial.printf("- Tsl2561Util::milliLux(Full = %lu, IR = %lu)\n", (unsigned long)full, (unsigned long)ir);
+                                        #endif
+                                    }
+                            }
+                        else
+                            {
+                                #if defined(DEBUG_STARTUP_TSL2561)
+                                    Serial.println(F("- Normalizing Luminosity was NOT successful, Input Values were:"));
+                                    Serial.printf("- Utilitiy: Normalized Luminosity(gain = %u, exposure = %u, ScFull = %u, ScIR = %u, Full = %lu, IR = %lu)\n",
+                                    gain, exposure, scaledFull, scaledIr, (unsigned long)full, (unsigned long)ir);
+                                #endif
+                            }
+                    }
+                else
+                    {
+                        #if defined(DEBUG_STARTUP_TSL2561)
+                            Serial.println(F("- Auto Gain was NOT successful, Input Values were:"));
+                            Serial.printf("- Tsl2561Util::autoGain(gain=%u, exposure=%u, ScFull=%u, ScIR=%u)\n", gain, exposure, scaledFull, scaledIr);
+                        #endif
+                    }
+
+                #if defined(DEBUG)
+                    Serial.print(F("- Gain setting is: "));
+                    Serial.println(gain);
+                    Serial.print(F("- Exposure setting is: "));
+                    Serial.println(exposure);
+                    Serial.println(F("- Setting up the Light Sensor completed...\n"));
+                #endif
+
+                LuxSensor.off();
+
+            }
+    #endif
+
+
     /****************************************************************************************************************************
     * Initialize the GPS Module (Beitian BN-280 GPS) on Serial 7
     ****************************************************************************************************************************/
@@ -6622,7 +7061,7 @@ void setup()
     config.timeout = 20; /* in seconds, 0->128, timeout is how long before not feeding will the watchdog reset */
     config.callback = WDTCallback;
 
-    //wdt.begin(config);
+    wdt.begin(config);
 
     #if defined(DEBUG)
         Serial.println(F("Setup finished the Watch Dog Timer setup...\n"));
@@ -6637,7 +7076,7 @@ void setup()
     delay(StatuslineDisplayTime);
     clearStatusLine(); // Clear any leftovers in the status line.
 
-    //wdt.feed(); // Kick the dog every 10 seconds, its set to reset the teensy in 20 seconds.
+    wdt.feed(); // Kick the dog every 10 seconds, its set to reset the teensy in 20 seconds.
 
     #if defined(DEBUG)
         Serial.println(F("End of setup...\n"));
@@ -6980,11 +7419,75 @@ void loop()
                                             wdt.feed();  // Kick the dog every 10 seconds, its set to reset the teensy in 12 seconds.
                                             Serial.println("Reset the WatchDog Timer");
                                         #else
-                                            //wdt.feed();  // Kick the dog every 10 seconds, its set to reset the teensy in 12 seconds.
+                                            wdt.feed();  // Kick the dog every 10 seconds, its set to reset the teensy in 12 seconds.
                                         #endif
 
+                                        #if defined(TMP117_INSTALLED)
+                                            if (noTMP117 == false)
+                                                {
+                                                    if (SensorStruct.tmp117DataValid = false)
+                                                        {
+                                                            #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
+                                                                clearStatusLine();  // Clear any leftovers in the status line.
+                                                                tft.printStatusLine(0,myColors[1],myColors[0],"Processing the data from TMP117...");
+                                                            #endif
+                                                            tmp117TempSen.update();  // This class call checks for any update on the temperature from the TMP117 Temp Sensor, if it finds one it executes the callback routine.
+                                                        }
+                                                    else
+                                                        {
+                                                            displayTMP117Temp(XLEFT, YTOP, true, BME680Sensor.get_offset_temp());
+                                                        }
+                                                    
+                                                }
+                                        #endif
+                        
+                                        #if defined(BME680_INSTALLED)
+                                            if (noBME680 == false)
+                                                {
+                                                    if (SensorStruct.BME680DataValid = false)
+                                                        {
+                                                            #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
+                                                                clearStatusLine();  // Clear any leftovers in the status line.
+                                                                tft.printStatusLine(0,myColors[1],myColors[0],"Processing the data from BME680...");
+                                                            #endif
+                                                            getBME680SensorData();  // Sets valid flag if data is valid.
+                                                        }
+                                                    else
+                                                        {
+                                                            drawPrintInsideTempPresHum(XRIGHT - (Xsize * 31), YTOP, SensorStruct.BME680TemperatureF, 
+                                                            SensorStruct.BME680Baro_Pressure, SensorStruct.BME680Relative_Humidity, SensorStruct.BME680gasSensor, SensorStruct.BME680altitude);
 
-                                        
+                                                            //drawPrintInsideHighLowTempsTFT( ( XRIGHT - (Xsize * 31) ),  ( YTOP + (Ysize * 9) ) );  // Print the days high and low on the TFT
+                                                        }
+                                                    
+                                                }
+
+                                                /*
+                                                if( continueLogggingDataToRamDisk() )  // Returns false is there is a problem.
+                                                    {
+                                                        #if defined(DEBUG_LOOP_TEN_SECOND_COUNT)
+                                                            Serial.printf("\nLogged sensor data to LittleFS file, Total Number of Records in File: %d...\n", record_count);
+                                                        #endif
+
+                                                        #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
+                                                            clearStatusLine();  // Clear any leftovers in the status line.
+                                                            tft.printStatusLine(0,myColors[1],myColors[0],"Logged sensor data to LittleFS file...");
+                                                        #endif
+                                                    }
+                                                else
+                                                    {
+                                                        #if defined(DEBUG_LOOP_TEN_SECOND_COUNT)
+                                                            Serial.println("Error, Sensor data not logged to LittleFS file...");
+                                                        #endif
+
+                                                        #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
+                                                            clearStatusLine();  // Clear any leftovers in the status line.
+                                                            tft.printStatusLine(0,myColors[2],myColors[0],"Error, Sensor data not logged to LittleFS file...");
+                                                        #endif
+                                                    }
+                                                */
+                                        #endif
+
                                         #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
                                             clearStatusLine();  // Clear any leftovers in the status line.
                                         #endif
@@ -7078,7 +7581,7 @@ void loop()
                                         if (GPS_GNSS_Present == false)
                                             {
                                                 tftPrintGPSPresentHeader((XRIGHT - (Xsize * 10)), (YMIDDLE - (Ysize * 2)), 2);  // Display Restarting GPS
-                                                wdt.feed();  // Kick the dog, its set to reset the teensy in 12 seconds.
+                                                wdt.feed();  // Kick the dog, its set to reset the teensy in 20 seconds.
                                                 restartGPS_GNSS(false, false); // Try to start up the GPS if it failed upon startup.
                                             }
 
@@ -7139,7 +7642,7 @@ void loop()
                 config.timeout = 60; /* in seconds, 0->128, timeout is how long before not feeding will the watchdog reset */
                 config.callback = WDTCallback;
 
-                //wdt.begin(config);  // Change Watch dog timer to 60 seconds for Preferences.
+                wdt.begin(config);  // Change Watch dog timer to 60 seconds for Preferences.
 
                 setPreferences();
 
@@ -7158,6 +7661,7 @@ void loop()
                 config.trigger = 18; /* in seconds, 0->128, trigger is how long before the watchdog callback fires */
                 config.timeout = 20; /* in seconds, 0->128, timeout is how long before not feeding will the watchdog reset */
                 config.callback = WDTCallback;
+                wdt.begin(config);  // Change Watch dog timer to 20 seconds back to normal.
 
                 preferencesInProgressFlag = false;  // Reset the preferences in progress flag to false.
                 TPtouched = false;  // Reset the TFT Capacitive touch panel "TPtouched" flag.
@@ -7167,20 +7671,20 @@ void loop()
         if (fiveMSFlag == true)  // This flag is set by a 5 millisecond interrupt in hardware.
             {
                 int color;
-
-                /**
-                getTemperatures();  // This gets the temperatures from the IR Sensor.
-                //printValues();
-                for(int i = 0; i < 60; i++)
-                    {
-                        for(int j = 0; j < 80; j++)
-                            {
-                                //color = tft.Color565((rawValues[(i*80) + j]-0)/4, 0, 0);
-                                //tft.drawPixel(i, -j, color);
-                                tft.fillRect(2*i, 2*(80-j), 2, 2, color);
-                            }
-                    } 
-                */
+                #if defined(IR_SENSOR_INSTALLED)
+                    getTemperatures();  // This gets the temperatures from the IR Sensor.
+                    //printValues();
+                    for(int i = 0; i < 60; i++)
+                        {
+                            for(int j = 0; j < 80; j++)
+                                {
+                                    //color = tft.Color565((rawValues[(i*80) + j]-0)/4, 0, 0);
+                                    //tft.drawPixel(i, -j, color);
+                                    tft.fillRect(2*i, 2*(80-j), 2, 2, color);
+                                }
+                        } 
+                    
+                #endif
 
                 myGNSS.checkUblox(); // Check for the arrival of new data and process it.
 

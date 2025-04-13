@@ -62,16 +62,65 @@
 * This definition determines whether the Teensy is using the attached FLIR Lepton IR sensor to take IR pictures.
 * Comment this line out if not using the External FLIR Lepton chip connected on the SPI Bus.
 *******************************************************************************************************************/
-#define USINGFLIRLEPTON 1      // This flag determines whether the Teensy is using the FLIR Lepton IR Sensor.
+//#define USINGFLIRLEPTON 1      // This flag determines whether the Teensy is using the FLIR Lepton IR Sensor.
 
+/*******************************************************************************************************************
+* This definition determines whether the Teensy is using the attached DS3231 Clock Module.
+* Comment this line out if not using the External DS3231 chip connected on the TWI Bus.
+*******************************************************************************************************************/
+#define DS3231_INSTALLED 1      // This flag determines whether the Teensy is using the BME680 Sensor.
+#if defined(DS3231_INSTALLED)
+    #include "DS3231RTC.h"      // This is for the DS3231 time keeping IC, it also has an EEPROM onboard.
+    #include "AT24CX.h"         // This library is for using the AT24C32 EEProm on the RTC board.
+#endif
 
 /*******************************************************************************************************************
 * This definition determines whether the Teensy is using the attached BME680 Temperature, Humidity, Pressure Sensor.
 * Comment this line out if not using the External BME680 chip connected on the TWI Bus.
 *******************************************************************************************************************/
 #define BME680_INSTALLED 1      // This flag determines whether the Teensy is using the BME680 Sensor.
+#if defined(BME680_INSTALLED)
+    #include "Eds_BME680.h"     // Include the BME680 Sensor library.
+#endif
 
-    
+/*******************************************************************************************************************
+* This definition determines whether the Teensy is using the attached TMP117 Temperature, Humidity Sensor.
+* Comment this line out if not using the External TMP117 chip connected on the TWI Bus.
+*******************************************************************************************************************/
+//#define TMP117_INSTALLED 1      // This flag determines whether the Teensy is using the TMP117 Sensor.
+
+#if defined(TMP117_INSTALLED)
+    #include "TMP117.h"         // Include the TMP117 Temp sensor for calibrating the other temp sensors.
+#endif
+
+/*******************************************************************************************************************
+* This definition determines whether the Teensy is using the attached TSL2561 Light Sensor.
+* Comment this line out if not using the External TSL2561 chip connected on the TWI Bus.
+*******************************************************************************************************************/
+//#define TSL2561_INSTALLED 1      // This flag determines whether the Teensy is using the TSL2561 Sensor.
+#if defined(TSL2561_INSTALLED)
+    #include "Tsl2561.h"        // Include the Library for the TSL2561 Luminosity Sensor.
+    #include <Tsl2561Util.h>    // Include the Library Utility for the TSL2561 Luminosity Sensor.
+#endif
+
+/*******************************************************************************************************************
+* This definition determines whether the Teensy is using the attached INA226 voltage, Current, and Power Sensor.
+* Comment this line out if not using the External INA226 chip connected on the TWI Bus.
+*******************************************************************************************************************/
+#define INA226_INSTALLED 1      // This flag determines whether the Teensy is using the INA226 Sensor.
+#if defined(INA226_INSTALLED)
+    #include "INA226.h"
+#endif
+
+/*******************************************************************************************************************
+* This definition determines whether the Teensy is using the attached PMS7003 Air Particle Size Sensor.
+* Comment this line out if not using the External PMS7003 chip connected on the TWI Bus.
+*******************************************************************************************************************/
+//#define PMS7003_INSTALLED 1      // This flag determines whether the Teensy is using the PMS7003 Sensor.
+#if defined(PMS7003_INSTALLED)
+    #include "PMS7003.h"
+#endif
+
 /*******************************************************************************************************************
 * This definition is for the TFTM07 FT5206 Capacitive Touch Screen Controller.
 * This type of touch screen controller is only presently installed on the 7" Screen ER-TFTM070.
@@ -103,31 +152,26 @@
 
 /// These are include from inside the project
 //#include "Audio.h"          // This define is for the Audio library used for the Clock Sounds.
-#include "DS3231RTC.h"      // This is for the DS3231 time keeping IC, it also has an EEPROM onboard.
+
 #include "EEPROMex.h"       // This library is to expand on EEPROM reading and writing capabilities.
 #include "Version.h"        // This has the most recent build version
-#include "Eds_BME680.h"     // Include the BME680 Sensor library.
-//#include "mcp9808.h"        // Include the MCP9808 Precision Temperature Sensor.
+
 #include "Timezone.h"       // This library is for making Time Zone adjustments on UTC Time.
-#include "AT24CX.h"         // This library is for using the AT24C32 EEProm on the RTC board.
+
 #include "SparkFun_u-blox_GNSS_Arduino_Library.h" //http://librarymanager/All#SparkFun_u-blox_GNSS
 #include "RA8876_t3.h"
 #include "font_Arial.h"
 #include "glcdfont.c"
 //#include "memcpy.h"
-//#include "TMP117.h"         // Include the TMP117 Temp sensor for calibrating the other temp sensors.
+
 #include "Watchdog_t4.h"    // Include the Teensy 4.x Watch dog timer Library.
-//#include "Tsl2561.h"        // Include the Library for the TSL2561 Luminosity Sensor.
-//#include <Tsl2561Util.h>    // Include the Library Utility for the TSL2561 Luminosity Sensor.
-#include "INA226.h"
+
+
 #include "SparkFun_TouchInput_Driver_FT5xx6.h"
 
-//#include "Sun.h"
 #include "sunset.h"
 
 #include "Buttons.h"
-
-//#include "PMS7003.h"
 
 //#include "TeensyTimerTool.h"
 //using namespace TeensyTimerTool;
@@ -200,6 +244,44 @@ enum numericKeypadButtonTouched
 /*ΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩ*/
 ///                                             Structs
 /*ΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩ*/
+
+
+/*******************************************************************************************************************
+ * This struct is for the System Sensor function.
+ *******************************************************************************************************************/
+struct SensorState
+{ //xx bytes
+    
+    #if defined(BME680_INSTALLED)
+        float BME680TemperatureC;           //32 bits (4 bytes).
+        float BME680TemperatureF;           //32 bits (4 bytes).
+        float BME680Baro_Pressure;          //32 bits (4 bytes).
+        float BME680Relative_Humidity;      //32 bits (4 bytes).
+        float BME680gasSensor;              // This sensor measures particulate matter in the air.
+        float BME680altitude;               // Altitude is calculated from the Baro_Pressure.
+        bool  BME680DataValid;               // Valid Data Flag for BME680.
+    #endif
+
+    #if defined(TMP117_INSTALLED)
+        double tmp117TempC;
+        double tmp117TempF;
+        TMP117_ALERT tmp117AlertType;
+        double tmp117OffsetTemp;
+        uint16_t tmp117DeviceID;
+        uint16_t tmp117DeviceRev;
+        bool tmp117DataValid;               // Valid Data Flag for TMP117.
+    #endif
+
+    #if defined(TSL2561_INSTALLED)
+        uint TSL2561FullSpectrumLuminosity;
+        uint TSL2561IRLuminosity;
+        float TSL2561OutputInLux;
+        uint8_t TSL2561Gain;
+        uint8_t TSL2561Exposure;
+        bool TSL2561DataValid;              // Valid Data Flag for the TSL2561
+    #endif
+
+}   SensorStruct;
 
 
 /*******************************************************************************************************************
