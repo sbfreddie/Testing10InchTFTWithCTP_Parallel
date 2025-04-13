@@ -1,0 +1,8 @@
+{
+    "files.associations": {
+        "cmath": "cpp",
+        "atomic": "cpp",
+        "random": "cpp",
+        "*.tpp": "cpp"
+    }
+}
