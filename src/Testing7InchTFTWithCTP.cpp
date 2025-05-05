@@ -14,7 +14,7 @@
 /*ΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩ*/
 
 /*********************************************************************************************************************
-/// @brief This is for the FT5316 Touch Controller attached to the RA8876 TFT display.
+* /// @brief This is for the FT5316 Touch Controller attached to the RA8876 TFT display.
 *********************************************************************************************************************/
 
 FT5316 touchPanel;  // The FT5xx6 CTP controller object called 'touchPanel'
@@ -122,7 +122,7 @@ volatile uint16_t    yPositionOfTouchedSpot = 0;      // This varible is for the
 SunSet sun;
 
 /* This is what I use for my home */
-// FIX THIS to get the lat, long, and DST offset from the GPS before calculating the sunrise and sunset.
+// TODO to get the lat, long, and DST offset from the GPS before calculating the sunrise and sunset.
 volatile float LATITUDE = 38.407993;
 volatile float LONGITUDE = -82.406982;
 volatile int8_t DST_OFFSET = -4;
@@ -336,7 +336,7 @@ uint64_t charsSpaceRemaingInFileSys = 0;
 *
 *******************************************************************************************************************/
 
-MTPStorage storage;  // Add in MTPD objects
+//MTPStorage storage;  // Add in MTPD objects
 
 // Adjust these for amount of disk space used in iterations
 #define MAXNUM 10     // Number of files : ALPHA A-Z is MAX of 26, less for fewer files
@@ -468,12 +468,6 @@ uint16_t MainLoopStatuslineDisplayTime = 50;
 // This boolean is for the indication of the status of the TFT present or not.
 volatile bool noTFT = true;  // True indicates no TFT present.
 
-uint16_t StatuslineDisplayTime = 200;  // Setup status line display time delay.
-uint16_t MainLoopStatuslineDisplayTime = 50;
-
-
-/// @brief This boolean is for the indication of the status of the TFT present or not.
-volatile bool noTFT = true;  // True indicates no TFT present.
 int w, h;  // These are the defined width and height that is used to calculate the size of the TFT screen.
 
 /*******************************************************************************************************************
@@ -2281,7 +2275,7 @@ void tftPrintRestartGPS(uint16_t xPos, uint16_t yPos)
 void printGPSPositionOnTFT(void)
     {
         // Clear the TFT GPS data from the TFT Screen.
-        clearTFTSensorData( ( XRIGHT - ( Xsize * 12) ), ( YMIDDLE + (Ysize) ), XRIGHT - ( XRIGHT - ( Xsize * 12) ), ( ( YMIDDLE - (Ysize) ) + (fontYsize * 6) ) );
+        clearTFTSensorData( ( XRIGHT - ( Xsize * 12) ), ( YMIDDLE - (Ysize) ), XRIGHT - ( XRIGHT - ( Xsize * 12) ), ( ( YMIDDLE - (Ysize) ) + (fontYsize * 6) ) );
     
         // Move Cursor to initial coordinates for the GPS data on the TFT.
         tft.setCursor ( ( XRIGHT - ( Xsize * 12 ) ), ( YMIDDLE - (Ysize) ) );
@@ -2610,33 +2604,33 @@ bool updateTimeFromGPS(void)
     ***************************************************************************************************************/
     void drawPrintInsideTempPresHum(uint16_t xPos, uint16_t yPos, float Temperature, float Baro_Pressure, float Relative_Humidity, float Gas_Sensor, float Altitude)
         {
-            clearTFTSensorData(xPos, yPos, XRIGHT - xPos, ( yPos + (Ysize * 10) ) );
+            clearTFTSensorData(xPos, yPos, XRIGHT - xPos, ( yPos + (Ysize * 5) ) );
 
             tft.setCursor (xPos, yPos);  // Set the cursor to the first printing position on TFT.
             
-            tft.print(F("Temp: "));  // Print Temperature on TFT with trailing space.
+            tft.print(F("Temp: "));  // Print Temp: on TFT with trailing space.
             tft.print(Temperature, 2);  // Print the temperature with two decimal places.
             tft.print(F(" deg F"));  // Tack on degrees F to the line.
             
-            tft.setCursor (xPos, yPos + (Ysize * 2));
-            tft.print(F("Pres: "));
-            tft.print(Baro_Pressure, 2);
-            tft.print(F(" InHg"));
+            tft.setCursor (xPos, yPos + (Ysize));
+            tft.print(F("Pres: "));  // Print Pres: on TFT with trailing space.
+            tft.print(Baro_Pressure, 2);  // Print the Baro Pressure with two decimal places.
+            tft.print(F(" InHg"));  // Tack on InHg (Inches of Mercury).
             
-            tft.setCursor(xPos, yPos + (Ysize * 4));
-            tft.print(F("Hum: "));
-            tft.print(Relative_Humidity, 2);
-            tft.print(F(" %"));
+            tft.setCursor(xPos, yPos + (Ysize * 2));
+            tft.print(F("Hum: "));  //Print Hum: on TFT with trailing space.
+            tft.print(Relative_Humidity, 2);  // Print the Relative Humidity with two decimal places.
+            tft.print(F(" %"));  // Tack on the percent sign.
             
-            tft.setCursor(xPos, yPos + (Ysize * 6));
-            tft.print(F("Gas: "));
-            tft.print(Gas_Sensor, 1);
-            tft.print(F(" KOhms"));
+            tft.setCursor(xPos, yPos + (Ysize * 3));
+            tft.print(F("Gas: "));  // Print Gas: on TFT with trailing space.
+            tft.print(Gas_Sensor, 1);  // Print the Gas Sensor Reading in KOhms with one decimal place.
+            tft.print(F(" KOhms"));  // Tack on the KOhms.
                 
-            tft.setCursor(xPos, yPos + (Ysize * 8));
-            tft.print(F("Alt: "));
-            tft.print(Altitude, 1);
-            tft.print(F(" Ft"));
+            tft.setCursor(xPos, yPos + (Ysize * 4));
+            tft.print(F("Alt: "));  // Print Alt: on TFT with trailing space.
+            tft.print(Altitude, 1);  // Print the Altitue in Feet with one decimal place.
+            tft.print(F(" Ft"));  // Tack on the Ft.
         }
 
 
@@ -4811,18 +4805,7 @@ bool setPreferences(void)
         #endif
         
         tft.fillScreen(BLACK);  // Clear the tft screen.
-        
-         
-        // These font settings are for the whole Buttons Class.
-        /*
-        SetTimePreferences.setInternal_ExternalFontType(true);
-        if (!SetTimePreferences.setInternal_ExternalFontWidthHeight(16, 32))
-            {
-                #if defined(DEBUG_SUB_SET_PREFERENCES)
-                    Serial.println(F(" -- ERROR setting the Font width and Height..."));
-                #endif
-            }
-        */
+
         /// Put the touch buttons on the tft screen.
         #if defined(DEBUG_SUB_SET_PREFERENCES)
             Serial.println(F("\n --- Now Drawing the SetTimePreferences Button Box on the TFT Screen..."));
@@ -5755,6 +5738,54 @@ void printSunriseSunsetToTFT(void)
 
 
 /*******************************************************************************************************************************************
+* ///  This sub sets the Latitude, Longitude, and hours offset from GMT for the Sunset class.
+* ///  
+* ///   Needs:
+* ///       Nothing.
+* ///   Returns:
+* ///       Nothing.
+******************************************************************************************************************************************/
+    void setLatLonTimeZone(void)
+        {
+            int8_t temp;
+
+            LATITUDE = gpsUBXDataStruct.lat;
+            LONGITUDE = gpsUBXDataStruct.lon;
+            temp = currentTime[0] - gpsUBXDataStruct.hour;
+            
+            if (temp > 0)
+                {
+                    // Difference is positive, therefore our current position is ahead or plus "temp" hours.
+                    DST_OFFSET = temp;
+
+                    #if defined(DEBUG_SET_LAT_LON_TIME)
+                        Serial.printf("This is the result of currentTime[0] - gpsUBXDataStruct.hour: "), temp;
+                        Serial.println("Difference is positive, therefore our current position is ahead or plus hours")
+                    #endif
+                }
+            else if (temp < 0)
+                {
+                    // Difference is negative, therefore our current position is behind or minus "temp" hours.
+                    temp = gpsUBXDataStruct.hour - currentTime[0];
+                    DST_OFFSET = temp;
+
+                    #if defined(DEBUG_SET_LAT_LON_TIME)
+                        Serial.printf("This is the result of gpsUBXDataStruct.hour - currentTime[0]: "), temp;
+                        Serial.println("Difference is negative, therefore our current position is behind or minus hours")
+                    #endif
+                }
+            else
+                {
+                    #if defined(DEBUG_SET_LAT_LON_TIME)
+                        Serial.printf("This is the result of currentTime[0] - gpsUBXDataStruct.hour: "), temp;
+                        Serial.println("There is no difference, therefore we are in the same time zone as GMT")
+                    #endif
+                    DST_OFFSET = 0;
+                }
+        }
+
+
+/*******************************************************************************************************************************************
 *  This sub gets the GPS coordintes from the GPS, (if the data is valid), otherwise it uses the default and sends to the
 *  sunset Class for sunrise/sunset calcs.
 *  Set our position and a default timezone value
@@ -6020,7 +6051,7 @@ void setup()
     Serial.begin(115200);
 
     long unsigned debug_start = millis();
-    while(!Serial && ((millis() - debug_start) <= 5000UL))
+    while(!Serial && ((millis() - debug_start) <= 2000UL))
         {
             yield();
         }
@@ -6049,11 +6080,12 @@ void setup()
     Serial.println("Project version: " + String(VERSION));  // Print Project version.
     Serial.println("Build timestamp:" + String(BUILD_TIMESTAMP));  // Print build timestamp
 
-
-    Serial7.begin(9600);                                                  // Startup the Serial 7 at 9600 baud.
-    Serial7.addMemoryForRead(&Serial7ReadBuffer, SERIAL7_RX_BUFFER_SIZE); //
-    Serial7.clear();                                                      // Clear out any leftover data.
-    delay(100);                                                           // Wait awhile for GPS to initialize.
+    #if defined(USINGGPS)
+        Serial7.begin(9600);                                                  // Startup the Serial 7 at 9600 baud.
+        Serial7.addMemoryForRead(&Serial7ReadBuffer, SERIAL7_RX_BUFFER_SIZE); //
+        Serial7.clear();                                                      // Clear out any leftover data.
+        delay(100);                                                           // Wait awhile for GPS to initialize.
+    #endif
 
     #if defined(USINGGPSINTERRUPT)
         pinMode(30, INPUT_PULLUP);
@@ -6098,7 +6130,7 @@ void setup()
         Serial.println(F("\nSetting up the DS3231 Time Keeper IC..."));
     #endif
 
-    // Start the I2C0 interface
+    // Start the I2C0 interface, I2C can have many devices attached to it.
     Wire.begin();  // This is for the DS3231 Time Keeper IC, and the AT24C32 EEPROM located on the DS3231 Clock Module.
     //Wire.setClock(400000UL);  // Set clock speed for Wire 0 to 400KHz to speed up the transactions.
 
@@ -6108,91 +6140,92 @@ void setup()
     delay(1);
     digitalWrite(FT5316ResetPin, HIGH);
 
-    Serial.print("Beginning the CTP. Status: ");
+    Serial.print("Beginning the CTP Status: ");
     statusDecoder( touchPanel.begin(Wire2, FT5316IntPin, touchPanelISR) );  // To use an interrupt we need 3 arguments: Wire port, interrupt pin number, and ISR handle name
     Serial.println("\n");
 
-    /*******************************************************************************************************************
-    * Get current time from DS3231 and put into variables curentTime[0] (hh), [1] (mm), & [2] (ss).
-    *******************************************************************************************************************/
-    if (DS3231Clock.read(tm))
-        {
-            lastTimeSetByClock = makeTime(tm);  // Converts tmElements array into a Time_T (UNIX Time), LastTimeSetByClock is a Time_T (UNIX Time) variable.
-                
-            currentTime[0]      = (tm.Hour);
-            currentTime[1]      = (tm.Minute);
-            currentTime[2]      = (tm.Second);
-            currentDate[0]      = (tm.Day);
-            currentDate[1]      = (tm.Month);
-            currentDate[2]      = (tmYearToCalendar(tm.Year));
-            currentDayOfWeek    = (tm.Wday);  // tmElements uses day of the week from 1 -> 7.
+    #if defined(DS3231_INSTALLED)
+        /*******************************************************************************************************************
+        * Get current time from DS3231 and put into variables curentTime[0] (hh), [1] (mm), & [2] (ss).
+        *******************************************************************************************************************/
+        if (DS3231Clock.read(tm))
+            {
+                lastTimeSetByClock = makeTime(tm);  // Converts tmElements array into a Time_T (UNIX Time), LastTimeSetByClock is a Time_T (UNIX Time) variable.
+                    
+                currentTime[0]      = (tm.Hour);
+                currentTime[1]      = (tm.Minute);
+                currentTime[2]      = (tm.Second);
+                currentDate[0]      = (tm.Day);
+                currentDate[1]      = (tm.Month);
+                currentDate[2]      = (tmYearToCalendar(tm.Year));
+                currentDayOfWeek    = (tm.Wday);  // tmElements uses day of the week from 1 -> 7.
 
-            breakTime( lastTimeSetByClock, DateTimeFlds);  // This converts the UNIX Time to DateTimeFields format.
-        }
-    else
-        {
-            if (DS3231Clock.chipPresent())
-                {
-                    Serial.print(F("- The DS3231 is stopped.  Please run the SetTime"));
-                    Serial.println(F(" example to initialize the time and begin running."));
-                    Serial.println();
+                    breakTime( lastTimeSetByClock, DateTimeFlds);  // This converts the UNIX Time to DateTimeFields format.
                 }
             else
                 {
-                    Serial.println(F("- DS3231 read error!  Please check the circuitry."));
-                    Serial.println();
+                    if (DS3231Clock.chipPresent())
+                        {
+                            Serial.print(F("- The DS3231 is stopped.  Please run the SetTime"));
+                            Serial.println(F(" example to initialize the time and begin running."));
+                            Serial.println();
+                        }
+                    else
+                        {
+                            Serial.println(F("- DS3231 read error!  Please check the circuitry."));
+                            Serial.println();
+                        }
                 }
-        }
-    
-    #if defined(DEBUG)
-        Serial.println(F("- Finished setting up the DS3231 Time Keeper IC..."));
+            
+            #if defined(DEBUG)
+                Serial.println(F("- Finished setting up the DS3231 Time Keeper IC..."));
+            #endif
     #endif
 
     /* Get our time sync started */
     /* Set our position and a default timezone value */
     sun.setPosition(LATITUDE, LONGITUDE, DST_OFFSET);
     sun.setTZOffset(DST_OFFSET);
-
     sun.setCurrentDate(currentDate[2], currentDate[1], currentDate[0]);
 
+    #if defined(BME680_INSTALLED)
+        /********************************************************************************************************************
+         *             Get BME680 Temp Sensor Calibration Offset Data from EEPROM and put in RAM.
+         * This is where the info concerning the Temp Sensor Calibration Offset in EEPROM is placed in the appropriate variables in RAM.
+         * The AT24C32 has 4096 bytes of memory storage (address 0 -> 0xFFF).
+         ********************************************************************************************************************/
+        #if defined(DEBUG)
+            Serial.println(F("\nInputting the permanent values from EEPROM to Memory..."));
+        #endif
 
-    /********************************************************************************************************************
-     *             Get BME680 Temp Sensor Calibration Offset Data from EEPROM and put in RAM.
-     * This is where the info concerning the Temp Sensor Calibration Offset in EEPROM is placed in the appropriate variables in RAM.
-     * The AT24C32 has 4096 bytes of memory storage (address 0 -> 0xFFF).
-     ********************************************************************************************************************/
-    #if defined(DEBUG)
-        Serial.println(F("\nInputting the permanent values from EEPROM to Memory..."));
+        float j = eepromMemory.readFloat(TempCalOffsetLocation);  // First 4 bytes is Temp Cal offset in float.
+        #if defined(DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS)  // This is the Reading Startup Values from EEPROM debug flag.
+            Serial.print(F("- Read EEPROM Memory BME680 Temp Sensor Calibration Offset, Temp Sensor Calibration Offset in Floating Point: "));
+            Serial.println(j, 2);
+            Serial.print(F("- BME680 Temp Sensor Calibration Offset in float: "));
+            Serial.println(j,2);
+        #endif
+        if ( (j > -5.0F) && (j < 5.0F) )
+            {
+                //BME680Sensor.set_offset_temp(j);  // Sets the BME680 Temperature offset to number from EEPROM in degrees C.
+            }
+        else if (__isnanf(j))  // If the number in EEPROM is bogus set it to zero
+            {
+                j = 0;  // Set the floating point number to zero.
+                eepromMemory.writeFloat(TempCalOffsetLocation, j);  // Set the Temp Sensor Offset Location to zero.
+                #if defined(DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS)  // This the the Reading Startup Values from EEPROM debug flag.
+                    Serial.println(F("- Read EEPROM Memory BME680 Temp Sensor Calibration Offset, Temp Sensor Calibration Offset Number is NAN!\n"));
+                #endif
+            }
+        else
+            {
+                j = 0;  // Set the floating point number to zero.
+                eepromMemory.writeFloat(TempCalOffsetLocation, j);  // Set the Temp Sensor Offset Location to zero.
+                #if defined(DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS)  // This is the Reading Startup Values from EEPROM debug flag.
+                    Serial.println(F("- Read EEPROM Memory BME680 Temp Sensor Calibration Offset, Temp Sensor Calibration Offset Number is out of range!\n"));
+                #endif    
+            }
     #endif
-
-    float j = eepromMemory.readFloat(TempCalOffsetLocation);  // First 4 bytes is Temp Cal offset in float.
-    #if defined(DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS)  // This is the Reading Startup Values from EEPROM debug flag.
-        Serial.print(F("- Read EEPROM Memory BME680 Temp Sensor Calibration Offset, Temp Sensor Calibration Offset in Floating Point: "));
-        Serial.println(j, 2);
-        Serial.print(F("- BME680 Temp Sensor Calibration Offset in float: "));
-        Serial.println(j,2);
-    #endif
-    if ( (j > -5.0F) && (j < 5.0F) )
-        {
-            //BME680Sensor.set_offset_temp(j);  // Sets the BME680 Temperature offset to number from EEPROM in degrees C.
-        }
-    else if (__isnanf(j))  // If the number in EEPROM is bogus set it to zero
-        {
-            j = 0;  // Set the floating point number to zero.
-            eepromMemory.writeFloat(TempCalOffsetLocation, j);  // Set the Temp Sensor Offset Location to zero.
-            #if defined(DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS)  // This the the Reading Startup Values from EEPROM debug flag.
-                Serial.println(F("- Read EEPROM Memory BME680 Temp Sensor Calibration Offset, Temp Sensor Calibration Offset Number is NAN!\n"));
-            #endif
-        }
-    else
-        {
-            j = 0;  // Set the floating point number to zero.
-            eepromMemory.writeFloat(TempCalOffsetLocation, j);  // Set the Temp Sensor Offset Location to zero.
-            #if defined(DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS)  // This is the Reading Startup Values from EEPROM debug flag.
-                Serial.println(F("- Read EEPROM Memory BME680 Temp Sensor Calibration Offset, Temp Sensor Calibration Offset Number is out of range!\n"));
-            #endif    
-        }
-
 
     /********************************************************************************************************************
      *                  Get Time Zone Setting from EEPROM and put in RAM.
@@ -6256,7 +6289,6 @@ void setup()
         Serial.println(F("\nInitializing the TFT..."));
     #endif
     
-    //	tft.begin(20000000);
     if (!tft.begin(20000000UL))  // Set the SPI speed to 20MHz.
         {
             #if defined(DEBUG)
@@ -6268,94 +6300,91 @@ void setup()
     else
         {
             noTFT = false;  // TFT is present.
+            #if defined(DEBUG)
+                Serial.println(F("- Setting up the graphic Mode, the Font, text color, and rotation of the screen..."));
+            #endif
+            tft.graphicMode(true);
+            tft.setTextCursor(0,0);
+            //tft.setFontSize(2);  // Set internal font size to 2 (16W x 32H)
+            tft.setFont(Arial_18);
+            externalFont = true;
+            externalFontWidth = 16;
+            externalFontHeight = 32;
+
+            tft.setTextColor( WHITE);
+        
+            tft.setRotation(0);
+            w = tft.width() - 1;
+            h = tft.height() - 1;
+            fontXsize = tft.getFontWidth();  // This only works on the internal font.
+            fontYsize = tft.getFontHeight();  // This only works on the internal font.
+
+            #if defined(DEBUG)
+                Serial.printf("- TFT Screen Width is: %d\n", w);
+                Serial.printf("- TFT Screen Height is: %d\n", h);
+                Serial.println(F("- The Font is Arial_16..."));
+                Serial.printf("- TFT The internal Font Width is: %u\n", tft.getFontWidth());  // This only works on the internal font.
+                Serial.printf("- TFT The internal Font Height is: %u\n", tft.getFontHeight());  // This only works on the internal font.
+                Serial.printf("");
+                
+                Serial.printf("- TFT The External font Width is: %d\n", externalFontWidth);  // This only works on the internal font.
+                Serial.printf("- TFT The External Font Height is: %d\n", externalFontHeight);  // This only works on the internal font.
+            #endif
+
+            #if defined(DEBUG)
+                Serial.println(F("- Filling the TFT screen with all black (clear screen)..."));
+            #endif
+
+            tft.fillScreen(BLACK);
+
+            #if defined(DEBUG)
+                Serial.println(F("- TFT Inialization complete..."));
+            #endif
+
+            #if defined(DEBUG)
+                Serial.println(F("\nDrawing the Clock Face and the Clock Hands on the TFT screen.."));
+            #endif
+            // Now set up the clock face:
+            clockPos[0] = (tft.width() / 2);  // Clock center position in x direction (pixels).
+            clockPos[1] = tft.height() / 2;  // Clock center position in y direction (pixels).
+            clockPos[2] = (tft.height() / 2) - 60;  // Clock radius in pixels (600 / 2 - 60 = 240 pixels).
+            
+            oldPos[0] = clockPos[0];
+            oldPos[1] = clockPos[1];
+            oldPos[2] = clockPos[0];
+            oldPos[3] = clockPos[1];
+            oldPos[4] = clockPos[0];
+            oldPos[5] = clockPos[1];
+
+            drawGauge(clockPos, 0, 360, WHITE, WHITE, WHITE);  // This draws the the round clock face with the major & minor tick marks.
+
+            /// Define array for Time in hours, minutes, and seconds: currentTime[3] = {12, 30, 0}; //hh, mm, ss
+            /// Define array for Day, Month, and Year: currentDate[3] = {1, 1, 2022}; // Day, Month, Year
+            drawClockHands(clockPos, currentTime, clockColors);
+
+            #if defined(DEBUG)
+                Serial.println(F("- Printing the day, date, time, and time zone on the TFT Clock Face..."));
+            #endif
+            
+            /// Print the day, date, time, and time zone on the TFT.
+            drawPrintTime(( clockPos[0] - (Xsize * 3)) , YLINE6, currentTime[0], currentTime[1], currentTime[2], currentDayOfWeek, currentDate[0], currentDate[1], currentDate[2], false);
+
+            #if defined(DEBUG)
+                Serial.println(F("Setting up the Clock on the TFT is complete...\n"));
+                clearStatusLine();  // Clear any leftovers in the status line.       
+                tft.printStatusLine(0,myColors[1],myColors[0],"Drew the clock face it should be in the center of the screen...");
+                delay(StatuslineDisplayTime);
+            #endif
         }
 
-    #if defined(DEBUG)
-        Serial.println(F("- Setting up the graphic Mode, the Font, text color, and rotation of the screen..."));
-    #endif
-
-    tft.graphicMode(true);
-    tft.setTextCursor(0,0);
-    //tft.setFontSize(2);  // Set internal font size to 2 (16W x 32H)
-    tft.setFont(Arial_16);
-    externalFont = true;
-    externalFontWidth = 16;
-    externalFontHeight = 32;
-
-    tft.setTextColor( WHITE);
-   
-    tft.setRotation(0);
-    w = tft.width() - 1;
-    h = tft.height() - 1;
-    fontXsize = tft.getFontWidth();  // This only works on the internal font.
-    fontYsize = tft.getFontHeight();  // This only works on the internal font.
-
-    #if defined(DEBUG)
-        Serial.printf("- TFT Screen Width is: %d\n", w);
-        Serial.printf("- TFT Screen Height is: %d\n", h);
-        Serial.println(F("- The Font is Arial_16..."));
-        Serial.printf("- TFT The internal Font Width is: %u\n", tft.getFontWidth());  // This only works on the internal font.
-        Serial.printf("- TFT The internal Font Height is: %u\n", tft.getFontHeight());  // This only works on the internal font.
-        Serial.printf("");
-        
-        Serial.printf("- TFT The External font Width is: %d\n", externalFontWidth);  // This only works on the internal font.
-        Serial.printf("- TFT The External Font Height is: %d\n", externalFontHeight);  // This only works on the internal font.
-    #endif
-
-    #if defined(DEBUG)
-        Serial.println(F("- Filling the TFT screen with all black (clear screen)..."));
-    #endif
-
-    tft.fillScreen(BLACK);
-
-    #if defined(DEBUG)
-        Serial.println(F("- TFT Inialization complete..."));
-    #endif
-
-    #if defined(DEBUG)
-        Serial.println(F("\nDrawing the Clock Face and the Clock Hands on the TFT screen.."));
-    #endif
-    // Now set up the clock face:
-    clockPos[0] = (tft.width() / 2);  // Clock center position in x direction (pixels).
-    clockPos[1] = tft.height() / 2;  // Clock center position in y direction (pixels).
-    clockPos[2] = (tft.height() / 2) - 60;  // Clock radius in pixels (600 / 2 - 60 = 240 pixels).
-    
-    oldPos[0] = clockPos[0];
-    oldPos[1] = clockPos[1];
-    oldPos[2] = clockPos[0];
-    oldPos[3] = clockPos[1];
-    oldPos[4] = clockPos[0];
-    oldPos[5] = clockPos[1];
-
-    drawGauge(clockPos, 0, 360, WHITE, WHITE, WHITE);  // This draws the the round clock face with the major & minor tick marks.
-
-    /// Define array for Time in hours, minutes, and seconds: currentTime[3] = {12, 30, 0}; //hh, mm, ss
-    /// Define array for Day, Month, and Year: currentDate[3] = {1, 1, 2022}; // Day, Month, Year
-    drawClockHands(clockPos, currentTime, clockColors);
-
-    #if defined(DEBUG)
-        Serial.println(F("- Printing the day, date, time, and time zone on the TFT Clock Face..."));
-    #endif
-    
-    /// Print the day, date, time, and time zone on the TFT.
-    drawPrintTime(( clockPos[0] - (Xsize * 3)) , YLINE6, currentTime[0], currentTime[1], currentTime[2], currentDayOfWeek, currentDate[0], currentDate[1], currentDate[2], false);
-
-    #if defined(DEBUG)
-        Serial.println(F("Setting up the Clock on the TFT is complete...\n"));
-        clearStatusLine();  // Clear any leftovers in the status line.       
-        tft.printStatusLine(0,myColors[1],myColors[0],"Drew the clock face it should be in the center of the screen...");
-        delay(StatuslineDisplayTime);
-    #endif
-
-
-/*******************************************************************************************************************
-*                                       Setup the BME680 Sensor.
-* This sensor is located on the Wire2 bus at Address 0x77, pins 24 and 25 of the Teensy4.1.
-*******************************************************************************************************************/
+    /*******************************************************************************************************************
+    *                                       Setup the BME680 Sensor if the BME680 is present.
+    * This sensor is located on the Wire2 bus at Address 0x77, pins 24 and 25 of the Teensy4.1.
+    *******************************************************************************************************************/
     #if defined(BME680_INSTALLED)           
         int numberOfSeconds = 0;
 
-        #if defined(DEBUG)
+        #if defined(DEBUG_STARTUP_BME680)
             Serial.println(F("\nInitializing BME680 Temp, Humdity, Baro Pressure, and Air Quality sensor..."));
             clearStatusLine();  // Clear any leftovers in the status line.
             tft.printStatusLine(0,myColors[1],myColors[0],"Initializing BME680 Temp, Humdity, Baro Pressure, and Air Quality sensor...");
@@ -6363,9 +6392,9 @@ void setup()
             Serial.printf("Checking for connection status of the BME680:");
         #endif
 
-        while ( ( (status = BME680Sensor.begin(I2C_STANDARD_MODE, 0x77,  &Wire2)) == false ) && (numberOfSeconds < 10) )
+        while ( ( (status = BME680Sensor.begin(I2C_STANDARD_MODE, 0x77,  &Wire)) == false ) && (numberOfSeconds < 10) )
             {
-                #if defined (DEBUG)
+                #if defined (DEBUG_STARTUP_BME680)
                     Serial.print(F("- Unable to find BME680.\n"));
                     Serial.print(F("Waiting 1 second and trying again, number of seconds waited: "));
                     Serial.println(numberOfSeconds);
@@ -6376,24 +6405,24 @@ void setup()
                
         if (status != 0)
             {
-                #if defined(DEBUG)
+                #if defined(DEBUG_STARTUP_BME680)
                     Serial.println(F("- Setting 16x oversampling for all sensors"));
                 #endif
                 BME680Sensor.setOversampling(TemperatureSensor, Oversample16);  // Use enumerated type values
                 BME680Sensor.setOversampling(HumiditySensor, Oversample16);     // Use enumerated type values
                 BME680Sensor.setOversampling(PressureSensor, Oversample16);     // Use enumerated type values
 
-                #if defined(DEBUG)
+                #if defined(DEBUG_STARTUP_BME680)
                     Serial.println(F("- Setting IIR filter to a value of 4 samples"));
                 #endif
                 BME680Sensor.setIIRFilter(IIR4);  // Use enumerated type values.
 
-                #if defined(DEBUG)
+                #if defined(DEBUG_STARTUP_BME680)
                     Serial.println(F("- Setting gas measurement to 320 Deg C for 150ms"));  // "°C" symbols
                 #endif
                 BME680Sensor.setGas(320, 150);  // 320°c for 150 milliseconds.
 
-                #if defined(DEBUG)
+                #if defined(DEBUG_STARTUP_BME680)
                     Serial.println(F("Finished initializing BME680 sensor...\n"));
                     clearStatusLine();  // Clear any leftovers in the status line.
                     tft.printStatusLine(0,myColors[1],myColors[0],"Finished initializing BME680 sensor...");
@@ -6404,7 +6433,7 @@ void setup()
             }
         else
             {
-                #if defined(DEBUG)
+                #if defined(DEBUG_STARTUP_BME680)
                     Serial.print(F("- Tried to establish contact with the BME680 10 Times over 10 Seconds - Setting noBME680 true!\n"));
                     clearStatusLine();  // Clear any leftovers in the status line.
                     tft.printStatusLine(0,myColors[1],myColors[0],"- Tried to establish contact with the BME680 10 Times over 10 Seconds - Setting noBME680 true!...");
@@ -6670,11 +6699,10 @@ void setup()
             }
     #endif
 
-
-    /****************************************************************************************************************************
-    * Initialize the GPS Module (Beitian BN-280 GPS) on Serial 7
-    ****************************************************************************************************************************/
     #if defined(USINGGPS)
+        /****************************************************************************************************************************
+        * Initialize the GPS Module (Beitian BN-280 GPS) on Serial 7
+        ****************************************************************************************************************************/
         #if defined(DEBUG)
             Serial.println(F("\nStarting up the attached GPS Module..."));
         #endif
@@ -6687,89 +6715,90 @@ void setup()
 
     #endif
 
-    /*******************************************************************************************************************
-    *                            Setup the INA226 Voltge, Current, and Power Sensor.
-    * This sensor is located on the Wire1 bus address 0x40 (decimal 64), pins 16 and 17 of the Teensy4.1.
-    *******************************************************************************************************************/
-    if (!WIVSensor.begin() )
-        {
-            #if defined(DEBUG_STARTUP_INA226)
-                Serial.println("ERROR - INA226 sensor did not respond,could not connect...");
-            #endif
-            INA226Present = false;
-        }
-    else
-        {
-            #if defined(DEBUG_STARTUP_INA226)
-                Serial.println("INA226 sensor is alive, now setting it up...\n");
-                Serial.println("Setting the calibration numbers up for the INA226 sensor...");
-            #endif
-            
-            
-            temp = WIVSensor.setMaxCurrentShunt(8.0f, 0.010f);
-            if ( temp != 0)
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("INA226 sensor Calibration did not return 0, the calibration register is not set...");
-                        Serial.printf("This is the number returned: %x\n", temp);
-                    #endif
-                    
-                }
-            else
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("INA226 sensor - setting Max Current Shunt was successful...\n");
-                    #endif
-                    
-                }
+    #if defined(INA226_INSTALLED)
+        /*******************************************************************************************************************
+        *                            Setup the INA226 Voltge, Current, and Power Sensor.
+        * This sensor is located on the Wire1 bus address 0x40 (decimal 64), pins 16 and 17 of the Teensy4.1.
+        *******************************************************************************************************************/
+        if (!WIVSensor.begin() )
+            {
+                #if defined(DEBUG_STARTUP_INA226)
+                    Serial.println("ERROR - INA226 sensor did not respond,could not connect...");
+                #endif
+                INA226Present = false;
+            }
+        else
+            {
+                #if defined(DEBUG_STARTUP_INA226)
+                    Serial.println("INA226 sensor is alive, now setting it up...\n");
+                    Serial.println("Setting the calibration numbers up for the INA226 sensor...");
+                #endif
+                
+                
+                temp = WIVSensor.setMaxCurrentShunt(8.0f, 0.010f);
+                if ( temp != 0)
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("INA226 sensor Calibration did not return 0, the calibration register is not set...");
+                            Serial.printf("This is the number returned: %x\n", temp);
+                        #endif
+                        
+                    }
+                else
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("INA226 sensor - setting Max Current Shunt was successful...\n");
+                        #endif
+                        
+                    }
 
-            if (!WIVSensor.setAverage(1))
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("ERROR - INA226 sensor setAverage returned false...");
-                    #endif
-                    
-                }
-            else
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("INA226 sensor - setting number of Averages was successful...\n");
-                    #endif
-                    
-                }
+                if (!WIVSensor.setAverage(1))
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("ERROR - INA226 sensor setAverage returned false...");
+                        #endif
+                        
+                    }
+                else
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("INA226 sensor - setting number of Averages was successful...\n");
+                        #endif
+                        
+                    }
 
-            if (!WIVSensor.setBusVoltageConversionTime(3))
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("ERROR - INA226 sensor setBusVoltageConversionTime returned false...");
-                    #endif
-                    
-                }
-            else
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("INA226 sensor - setting Bus Voltge Conversion Time was successful...\n");
-                    #endif
-                    
-                }
+                if (!WIVSensor.setBusVoltageConversionTime(3))
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("ERROR - INA226 sensor setBusVoltageConversionTime returned false...");
+                        #endif
+                        
+                    }
+                else
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("INA226 sensor - setting Bus Voltge Conversion Time was successful...\n");
+                        #endif
+                        
+                    }
 
-            if (!WIVSensor.setShuntVoltageConversionTime(3))
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("ERROR - INA226 sensor setShuntVoltageConversionTime returned false...");
-                    #endif
-                    
-                }
-             else
-                {
-                    #if defined(DEBUG_STARTUP_INA226)
-                        Serial.println("INA226 sensor - setting Shunt Voltage Conversion Time was successful...\n");
-                    #endif
-                    
-                }
-            INA226Present = true;
-        }
-    
+                if (!WIVSensor.setShuntVoltageConversionTime(3))
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("ERROR - INA226 sensor setShuntVoltageConversionTime returned false...");
+                        #endif
+                        
+                    }
+                else
+                    {
+                        #if defined(DEBUG_STARTUP_INA226)
+                            Serial.println("INA226 sensor - setting Shunt Voltage Conversion Time was successful...\n");
+                        #endif
+                        
+                    }
+                INA226Present = true;
+            }
+    #endif
     
     /*******************************************************************************************************************
     *                     Setup the Timer to generate Interrupts at 1 second interval.
@@ -6860,7 +6889,7 @@ void setup()
         delay(StatuslineDisplayTime);
     #endif
 
-    MTP.begin();
+    //MTP.begin();
 
     #if defined(DEBUG_STARTUP_LITTLEFS_CODE)
         Serial.println(F("Initializing LittleFS in the Onboard QSPI RAM..."));
@@ -6979,7 +7008,7 @@ void setup()
                                 Serial.println(F("Adding the RAMDISK file system to the MTP File System..."));
                             #endif
 
-                            index_sdio_storage = MTP.addFilesystem(qspiRamFileSystem, RamDiskName);  // This line adds the RAMDISK to MTP and gives it a name.
+                            //index_sdio_storage = MTP.addFilesystem(qspiRamFileSystem, RamDiskName);  // This line adds the RAMDISK to MTP and gives it a name.
 
                             if (index_sdio_storage >= 1)
                                 {
@@ -7006,7 +7035,7 @@ void setup()
                             #if defined(DEBUG_STARTUP_LITTLEFS_CODE)
                                 Serial.println(F("Adding the RAMDISK file system to the MTP File System..."));
                             #endif
-                            index_sdio_storage = MTP.addFilesystem(qspiRamFileSystem, RamDiskName);  // This line adds the RAMDISK to MTP and gives it a name.
+                            //index_sdio_storage = MTP.addFilesystem(qspiRamFileSystem, RamDiskName);  // This line adds the RAMDISK to MTP and gives it a name.
 
                             if (index_sdio_storage >= 1)
                                 {
@@ -7214,6 +7243,8 @@ void loop()
                                             Serial.println(F("\nMain Loop - Now stopping the logging of data and moving the Environmental data file to SD Card..."));
                                         #endif
 
+                                        setLatLonTimeZone();  // This sets the Latitude, Longgitude, and hours offset from GMT.
+
                                         getSunriseSunset();  // This gets the sunrise and sunset times for today.
 
                                         printSunriseSunsetToTFT();  // Print to top middle of the TFT.
@@ -7392,7 +7423,7 @@ void loop()
                                                             else
                                                                 {
                                                                     // Put "No Valid Data" on the TFT.
-                                                                    tftPrintGPSNoValidData( ( XRIGHT - ( Xsize * 12 ) ), ( YMIDDLE ) );  // Display the No Valid Data on the TFT.
+                                                                    tftPrintGPSNoValidData( ( XRIGHT - ( Xsize * 12 ) ), ( YMIDDLE - Ysize ) );  // Display the No Valid Data on the TFT.
                                                                 }  
                                                         }
                                                     else
@@ -7402,7 +7433,7 @@ void loop()
                                                             #endif
                                                             // Print "No GPS" to the TFT and blank all GPS Data.
                                                             tftPrintGPSPresentHeader( ( XRIGHT - ( Xsize * 10) ), ( YMIDDLE - (Ysize * 2) ), 0 );
-                                                            clearTFTSensorData( ( XRIGHT - ( Xsize * 12 ) ), YMIDDLE , XRIGHT - ( XRIGHT - ( Xsize * 12 ) ), ( YMIDDLE + (fontYsize * 6) ) );
+                                                            clearTFTSensorData( ( XRIGHT - ( Xsize * 12 ) ), ( YMIDDLE - Ysize ), XRIGHT - ( XRIGHT - ( Xsize * 12 ) ), ( YMIDDLE + (fontYsize * 6) ) );
                                                         }
                                                 }  // End of if ( (gpsUBXDataStruct.valid == true) && (GPS_GNSS_Present == true)).
 
@@ -7425,7 +7456,7 @@ void loop()
                                         #if defined(TMP117_INSTALLED)
                                             if (noTMP117 == false)
                                                 {
-                                                    if (SensorStruct.tmp117DataValid = false)
+                                                    if (SensorStruct.tmp117DataValid == false)
                                                         {
                                                             #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
                                                                 clearStatusLine();  // Clear any leftovers in the status line.
@@ -7444,7 +7475,7 @@ void loop()
                                         #if defined(BME680_INSTALLED)
                                             if (noBME680 == false)
                                                 {
-                                                    if (SensorStruct.BME680DataValid = false)
+                                                    if (SensorStruct.BME680DataValid == false)
                                                         {
                                                             #if defined(DEBUG_LOOP_TFTSTATUS_LINE_INFO)
                                                                 clearStatusLine();  // Clear any leftovers in the status line.
@@ -7454,12 +7485,11 @@ void loop()
                                                         }
                                                     else
                                                         {
-                                                            drawPrintInsideTempPresHum(XRIGHT - (Xsize * 31), YTOP, SensorStruct.BME680TemperatureF, 
+                                                            drawPrintInsideTempPresHum(XRIGHT - (Xsize * 16), YTOP, SensorStruct.BME680TemperatureF, 
                                                             SensorStruct.BME680Baro_Pressure, SensorStruct.BME680Relative_Humidity, SensorStruct.BME680gasSensor, SensorStruct.BME680altitude);
 
                                                             //drawPrintInsideHighLowTempsTFT( ( XRIGHT - (Xsize * 31) ),  ( YTOP + (Ysize * 9) ) );  // Print the days high and low on the TFT
                                                         }
-                                                    
                                                 }
 
                                                 /*
@@ -7693,7 +7723,7 @@ void loop()
         
         if (oneHundredMSFlag == true)
             {
-                MTP.loop();  // This is mandatory to be placed in the loop code.
+                //MTP.loop();  // This is mandatory to be placed in the loop code.
 
                 myGNSS.checkCallbacks(); // Check if any callbacks are waiting to be processed.
 

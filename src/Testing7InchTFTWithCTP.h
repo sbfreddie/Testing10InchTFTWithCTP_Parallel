@@ -34,7 +34,7 @@
 /*ΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩ*/
 ///                     Include application, user and local libraries
 /*ΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩΩ*/
-/// These includes are from the Arduino program that lives in /Application/Arduino
+/// These includes are from the Teensyduino program.
 
 #include <SPI.h>        // For all SPI transactions on TFT, SD Card, and Touch Screen.
 #include <time.h>       // This is from the Teensy Libraries for time keeping on the Teensy.
@@ -113,8 +113,8 @@
 #endif
 
 /*******************************************************************************************************************
-* This definition determines whether the Teensy is using the attached PMS7003 Air Particle Size Sensor.
-* Comment this line out if not using the External PMS7003 chip connected on the TWI Bus.
+* This definition determines whether the Teensy is using the attached PMS7003 Air Particle Size Sensor Module.
+* Comment this line out if not using the External PMS7003 Particulate Sensor Module connected on the Serial Bus.
 *******************************************************************************************************************/
 //#define PMS7003_INSTALLED 1      // This flag determines whether the Teensy is using the PMS7003 Sensor.
 #if defined(PMS7003_INSTALLED)
@@ -126,7 +126,7 @@
 * This type of touch screen controller is only presently installed on the 7" Screen ER-TFTM070.
 * Comment this line out if not using the Capacitive Touch Screen Controller on the 7" TFT.
 *******************************************************************************************************************/
-//#define USE_FT5206_TOUCH
+#define USE_FT5206_TOUCH
 
 #define MAXTOUCHLIMIT     5  // 1...5
 
@@ -146,7 +146,7 @@
 //const static uint32_t MAXSPISPEED	= 12000000UL;  //don't go higher than 22000000!;
 
 
-/// These are includes from outside the project ~/Documents/Arduino/libraries
+/// These are includes from the project folder in the PlatformIO lib folder.
 
 //#include "FastCRC.h"            // This library calculates various CRC's using Teensy's builtin math functions.
 
@@ -154,6 +154,7 @@
 //#include "Audio.h"          // This define is for the Audio library used for the Clock Sounds.
 
 #include "EEPROMex.h"       // This library is to expand on EEPROM reading and writing capabilities.
+//#include "EEPROM.h"
 #include "Version.h"        // This has the most recent build version
 
 #include "Timezone.h"       // This library is for making Time Zone adjustments on UTC Time.
@@ -179,7 +180,7 @@
 #include <FS.h>
 #include <LittleFS.h>
 //#include <SD.h>
-#include "MTP_Teensy.h"
+//#include "MTP_Teensy.h"
 //#include "play_wav.h"
 
 
@@ -426,6 +427,7 @@ struct touchedPoints
 //#define DEBUG_STARTUP_LITTLEFS_FLASH_CODE               // Display the detail working for debugging the Littls FS Flash File System startup Code.
 //#define DEBUG_STARTUP_LITTLEFS_FLASH_INIT
 //#define DEBUG_STARTUP_DISPLAY_EEPROM_SETTINGS           // Display the details of the information stored in EEPROM on Serial Monitor.
+#define DEBUG_STARTUP_BME680
 //#define DEBUG_STARTUP_TSL2561                           // Show the details of the startup of the TSL2561 Luminosity Sensor.
 #define DEBUG_STARTUP_INA226                            // Display the detail of the startup of the INA226 Voltage, Current, and Power Sensor.
 //#define DEBUG_DISPLAY_INA226_DATA                       // Display the detail of the INA226 Voltage, Current, and Power Sensor display data Sub.

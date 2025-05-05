@@ -28,10 +28,10 @@ void storage_configure()
 #endif
 if (lfsram.begin(LFSRAM_SIZE)) {
     DBGSerial.printf("Ram Drive of size: %u initialized\n", LFSRAM_SIZE);
-    uint32_t istore = MTP.addFilesystem(lfsram, "RAMindex");
-    if (istore != 0xFFFFFFFFUL)
-      MTP.useFileSystemIndexStore(istore);
-    DBGSerial.printf("Set Storage Index drive to %u\n", istore);
+    if (MTP.addFilesystem(lfsram, "RAMindex")) {
+      MTP.useFilesystemForIndexList(lfsram);
+      DBGSerial.printf("Set Storage Index drive to %s\n", "RAMindex");
+    }
   }
 #endif
 
@@ -189,85 +189,6 @@ int ReadAndEchoSerialChar() {
 }
 
 
-#if USE_SD == 1
-void checkSDChanges()  {
-  if (elapsed_millis_since_last_sd_check >= TIME_BETWEEN_SD_CHECKS_MS) {
-  elapsed_millis_since_last_sd_check = 0; 
-  bool storage_changed = false;
-  for (uint8_t i = 0; i < nsd; i++) {
-    elapsedMicros em = 0;
-    bool media_present = sdx[i].mediaPresent();
-    if (media_present != sd_media_present_prev[i]) {
-      storage_changed = true;
-      sd_media_present_prev[i] = media_present;
-      if (media_present) DBGSerial.printf("\n### %s(%d) inserted dt:%u\n",  sd_str[i], i, (uint32_t)em);
-      else DBGSerial.printf("\n### %s(%d) removed dt:%u\n",  sd_str[i], i, (uint32_t)em);
-    } //else {
-      //DBGSerial.printf("  Check %s %u %u\n", sd_str[i], media_present, (uint32_t)em);
-    //}
-  }
-  if (storage_changed) {
-    MTP.send_DeviceResetEvent();
-  }
-}
-}
-#endif
-
-#if USE_MSC == 1
-void checkMSCChanges() {
-  myusb.Task();
-
-  // lets chec each of the drives.
-  bool drive_list_changed = false;
-  for (uint16_t drive_index = 0; drive_index < (sizeof(drive_list)/sizeof(drive_list[0])); drive_index++) {
-    USBDrive *pdrive = drive_list[drive_index];
-    if (*pdrive) {
-      if (!drive_previous_connected[drive_index] || !pdrive->filesystemsStarted()) {
-        Serial.printf("\n === Drive index %d found ===\n", drive_index);
-        pdrive->startFilesystems();
-        Serial.printf("\nTry Partition list");
-        pdrive->printPartionTable(Serial);
-        drive_list_changed = true;
-        drive_previous_connected[drive_index] = true;
-      }
-    } else if (drive_previous_connected[drive_index]) {
-      Serial.printf("\n === Drive index %d removed ===\n", drive_index);
-      drive_previous_connected[drive_index] = false;
-      drive_list_changed = true;
-    }
-  }
-
-  // BUGBUG not 100 correct as drive could have been replaced between calls
-  if (drive_list_changed) {
-    bool send_device_reset = false;
-    for (uint8_t i = 0; i < CNT_USBFS; i++) {
-      if (*filesystem_list[i] && (filesystem_list_store_ids[i] == 0xFFFFFFFFUL)) {
-        Serial.printf("Found new Volume:%u\n", i); Serial.flush();
-        // Lets see if we can get the volume label:
-        char volName[20];
-        if (filesystem_list[i]->mscfs.getVolumeLabel(volName, sizeof(volName)))
-          snprintf(filesystem_list_display_name[i], sizeof(filesystem_list_display_name[i]), "MSC%d-%s", i, volName);
-        else
-          snprintf(filesystem_list_display_name[i], sizeof(filesystem_list_display_name[i]), "MSC%d", i);
-        filesystem_list_store_ids[i] = MTP.addFilesystem(*filesystem_list[i], filesystem_list_display_name[i]);
-
-        // Try to send store added. if > 0 it went through = 0 stores have not been enumerated
-        if (MTP.send_StoreAddedEvent(filesystem_list_store_ids[i]) < 0) send_device_reset = true;
-      }
-      // Or did volume go away?
-      else if ((filesystem_list_store_ids[i] != 0xFFFFFFFFUL) && !*filesystem_list[i] ) {
-        Serial.printf("Remove volume: index=%d, store id:%x\n", i, filesystem_list_store_ids[i]);
-        if (MTP.send_StoreRemovedEvent(filesystem_list_store_ids[i]) < 0) send_device_reset = true;
-        MTP.storage()->removeFilesystem(filesystem_list_store_ids[i]);
-        // Try to send store added. if > 0 it went through = 0 stores have not been enumerated
-        filesystem_list_store_ids[i] = 0xFFFFFFFFUL;
-      }
-    }
-    if (send_device_reset) MTP.send_DeviceResetEvent();
-  }
-}
-#endif
-
 void logData()
 {
   // make a string for assembling the data to log:
@@ -302,7 +223,7 @@ void stopLogging()
   // Closes the data file.
   dataFile.close();
   DBGSerial.printf("Records written = %d\n", record_count);
-  MTP.send_DeviceResetEvent();
+  MTP.reset();
 }
 
 
@@ -364,7 +285,7 @@ void eraseFiles()
   DBGSerial.println("\n*** Erase/Format started ***");
   myfs->format(1, '.', DBGSerial);
   Serial.println("Completed, sending device reset event");
-  MTP.send_DeviceResetEvent();
+  MTP.reset();
 }
 
 void format3()
@@ -373,7 +294,7 @@ void format3()
   DBGSerial.println("\n*** Erase/Format Unused started ***");
   myfs->format(2,'.', DBGSerial );
   Serial.println("Completed, sending device reset event");
-  MTP.send_DeviceResetEvent();
+  MTP.reset();
 }
 
 void printDirectory(FS *pfs) {
@@ -608,7 +529,7 @@ void bigFile2MB( int doThis ) {
     uint32_t resW = 1;
     
     char someData[2048];
-    uint32_t xx, toWrite;
+    uint64_t xx, toWrite;
     toWrite = 2048 * 1000;
     if ( toWrite > (65535 + (myfs->totalSize() - myfs->usedSize()) ) ) {
       Serial.print( "Disk too full! DO :: q or F");

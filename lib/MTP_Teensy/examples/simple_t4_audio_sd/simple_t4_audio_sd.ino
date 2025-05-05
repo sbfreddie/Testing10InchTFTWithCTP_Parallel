@@ -10,13 +10,10 @@ int record_count = 0;
 bool write_data = false;
 uint8_t current_store = 0;
 
-MTPStorage storage;     // TODO: storage inside MTP instance, not separate class
-MTPD    MTP(&storage);  // TODO: MTP instance created by default
-
 LittleFS_RAM      ramdisk;
 LittleFS_Program  progdisk;
-LittleFS_SPIFlash flashchip;
-LittleFS_SPIFlash flash2chip;
+LittleFS_SPI      flashchip;
+LittleFS_SPI      flash2chip;
 
 SDClass sd;
 
@@ -53,14 +50,14 @@ void setup()
   // Add a RAM Disk
 #if defined(__IMXRT1062__)
   if (ramdisk.begin(65536)) {
-    storage.addFilesystem(ramdisk, "RAM");
+    MTP.addFilesystem(ramdisk, "RAM");
     // storage.setIndexStore(istore);
     DBGSerial.println("Ram disk initialized");
   }
 #endif
   // Add the SD Card
   if (sd.begin(SD_ChipSelect)) {
-    storage.addFilesystem(sd, "SD_Card");
+    MTP.addFilesystem(sd, "SD_Card");
     DBGSerial.println("SD Card initialized");
   } else {
     Serial.println("SD Failed to initialize");
@@ -68,13 +65,13 @@ void setup()
 
   // Add a disk with unused Program memory
   if (progdisk.begin(400000)) {
-    storage.addFilesystem(progdisk, "Program");
+    MTP.addFilesystem(progdisk, "Program");
     DBGSerial.println("Program Storage initialized");
   }
 
   // Add a SPI Flash chip
   if (flashchip.begin(Flash_ChipSelect)) {
-    storage.addFilesystem(flashchip, "Flash");
+    MTP.addFilesystem(flashchip, "Flash");
     DBGSerial.println("SPI Flash initialized");
   } else {
     Serial.printf("Little FS %u failed\n", Flash_ChipSelect);
@@ -82,7 +79,7 @@ void setup()
 
   // Add a SPI Flash chip
   if (flash2chip.begin(Flash2_ChipSelect)) {
-    storage.addFilesystem(flash2chip, "Flash2");
+    MTP.addFilesystem(flash2chip, "Flash2");
     DBGSerial.println("SPI Flash initialized");
   } else {
     Serial.printf("Little FS2 %u failed\n", Flash2_ChipSelect);
@@ -110,26 +107,20 @@ void loop()
     switch (command) {
     case '1':
       // first dump list of storages:
-      fsCount = storage.getFSCount();
-      DBGSerial.printf("\nDump Storage list(%u)\n", fsCount);
-      for (uint32_t ii = 0; ii < fsCount; ii++) {
-        DBGSerial.printf("store:%u storage:%x name:%s fs:%x\n", ii, MTP.Store2Storage(ii),
-          storage.getStoreName(ii), (uint32_t)storage.getStoreFS(ii));
-      }
-      DBGSerial.println("\nDump Index List");
-      storage.dumpIndexList();
+      MTP.printFilesystemsInfo();
+      //Serial.println("\nIndex List");
+      //MTP.printIndexList();
       break;
     case '2':
-      if (storage_index < storage.getFSCount()) {
+      myfs = MTP.getFilesystemByIndex(storage_index);
+      current_store = storage_index;
+      if (myfs) {
         DBGSerial.printf("Storage Index %u Name: %s Selected\n", storage_index,
-          storage.getStoreName(storage_index));
-        myfs = storage.getStoreFS(storage_index);
-        current_store = storage_index;
+          MTP.getNameByIndex(storage_index));
       } else {
         DBGSerial.printf("Storage Index %u out of range\n", storage_index);
       }
       break;
-
     case 'l': listFiles(); break;
     case 's':
       DBGSerial.println("\nLogging Data!!!");
@@ -142,7 +133,7 @@ void loop()
     case 'x': stopLogging(); break;
     case'r':
       DBGSerial.println("Reset");
-      MTP.send_DeviceResetEvent();
+      MTP.reset();
       break;
     case 'd': dumpLog(); break;
     case '\r':
@@ -194,7 +185,7 @@ void stopLogging()
   // Closes the data file.
   dataFile.close();
   DBGSerial.printf("Records written = %d\n", record_count);
-  MTP.send_DeviceResetEvent();
+  MTP.reset();
 }
 
 

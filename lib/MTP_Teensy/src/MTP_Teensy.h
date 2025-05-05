@@ -29,7 +29,7 @@
 #define MTP_TEENSY_H
 
 #if !defined(USB_MTPDISK) && !defined(USB_MTPDISK_SERIAL)
-#error "You need to select USB Type: 'USB_MTPDISK' or 'USB_MTPDISK_SERIAL'"
+#error "You need to select USB Type: 'MTP Disk (Experimental)' or 'Serial + MTP Disk (Experimental)'"
 #endif
 
 #if TEENSYDUINO < 157
@@ -69,37 +69,56 @@ public:
   int begin();
   void loop(void);
 
+  void reset() {
+    // TODO check if session open
+    // TODO clear storage info
+    // TODO other state to zero or initialize?
+    send_DeviceResetEvent();
+  }
 
   // Add a file system to the list of storages that will be seen by
   // the host computer.  Returns the index of the item within the list
-  #if defined(__SD_H__)
-  uint32_t addFilesystem(SDClass &disk, const char *diskname) {
-    printStream_->println("Add **SDClass** file system");
-    return addFilesystem(disk, diskname, MTP_FSTYPE_SD);
+  bool addFilesystem(FS &disk, const char *diskname) {
+    return storage_.addFilesystem(disk, diskname);
   }
-  #endif
 
-  uint32_t addFilesystem(FS &disk, const char *diskname, mtp_fstype_t fstype = MTP_FSTYPE_UNKNOWN);
 
+  operator bool() { return usb_configuration && (sessionID_ != 0); }
+
+#if 1
   // returns the count of file systems that have been added to the storage list
-  inline uint32_t getFilesystemCount(void) { return storage_.getFSCount(); }
+  //inline uint32_t getFilesystemCount(void) { return storage_.get_FSCount(); }
 
-  // return a pointer to the file system with the store index, that was returned by
-  // a previous call to addFilesystem.
-  inline FS* getFilesystemByIndex(uint32_t store) { return storage_.getStoreFS(store); }
+  FS* getFilesystemByIndex(uint32_t store) {
+    if (store >= storage_.get_FSCount()) return nullptr;
+    return storage_.getStoreFS(store);
+  }
 
-  // Return the storage name that with the given store index.  tht is the index returned
-  // by previous call to addFilesystem.
-  inline const char *getFilesystemNameByIndex(uint32_t store) { return storage_.getStoreName(store); }
+  // Return the storage name that with the given store index
+  const char *getNameByIndex(uint32_t store) {
+    if (store >= storage_.get_FSCount()) return nullptr;
+    return storage_.getStoreName(store);
+  }
+#endif
 
   // Set which of the file systems should be used to store our storage index.  This index is used 
   // to remember the mappings of object IDs to underlying file system object.  By default the system
   // uses the first storage tht was added.
-  inline bool useFileSystemIndexFileStore(uint32_t store = 0) { return storage_.setIndexStore(store); }
+  bool useFilesystemForIndexList(FS &disk) {
+    unsigned int count = storage_.get_FSCount();
+    for (unsigned int store=0; store < count; store++) {
+      if (storage_.getStoreFS(store) == &disk) {
+        return storage_.setIndexStore(store);
+      }
+    }
+    return false;
+  }
+
+  //inline bool useFileSystemIndexFileStore(uint32_t store = 0) { return storage_.setIndexStore(store); }
 
   // maps a file system name (The diskname parameter in addFilesystem)
   // and returns the file system index.
-  inline uint32_t getFilesystemIndexFromName(const char *fsname) { return storage_.getStoreID(fsname); }
+  //inline uint32_t getFilesystemIndexFromName(const char *fsname) { return storage_.getStoreID(fsname); }
 
   // Reurns a pointer to stream object that is being used within MTP_Teensy
   // code to output debug and informational messages.  By default it
@@ -110,10 +129,14 @@ public:
   // messages.  By default the system uses the Serial object.
   static void PrintStream(Stream *stream) { printStream_ = stream; }
 
+  // Print info about internal data
+  void printFilesystemsInfo(Stream &stream = Serial);
+  void printIndexList(Stream &stream = Serial) { storage_.dumpIndexList(stream); }
+
   // Returns a pointer to the underlying MTPStorage object.  Most sketches
   // do not need this, but it does allow access to things such as
   // debug functions.
-  MTPStorage *storage() {return &storage_ ;}
+  //MTPStorage *storage() {return &storage_ ;}
 
   // Test to set file name to 232 as overhead of 24 in storage...
   enum {MAX_FILENAME_LEN=232, MAX_PATH_LEN=256};
@@ -175,7 +198,7 @@ private:
   static uint32_t sessionID_;
 
   bool write_transfer_open = false;
-  void write(const void *ptr, int len);
+  size_t write(const void *ptr, size_t len);
   void write_finish();
 
   void write8(uint8_t x)   { write(&x, sizeof(x)); }
@@ -190,7 +213,7 @@ private:
   uint32_t GetDeviceInfo(struct MTPContainer &cmd);
   void WriteDescriptor();
   uint32_t GetStorageIDs(struct MTPContainer &cmd);
-  uint32_t GetStorageInfo(struct MTPContainer &cmd);
+  uint32_t GetStorageInfo(struct MTPContainer &cmd, bool mediaAccessAllowed=true);
 
   uint32_t GetNumObjects(struct MTPContainer &cmd);
 
@@ -239,16 +262,17 @@ private:
   int send_Event(uint16_t eventCode, uint32_t p1, uint32_t p2, uint32_t p3);
 #endif
 
-public:
-  void test(void);
-  operator bool() { return usb_configuration && (sessionID_ != 0); }
-
+private:
   void addSendObjectBuffer(
       char *pb,
       uint32_t cb); // you can extend the send object buffer by this buffer
 
- inline uint32_t Store2Storage(uint32_t store) {
-    return ((store + 1) << 16) | storage_.storeMinorIndex(store);
+  // page 45: "StorageID ... most-significant 16 bits identify a physical storage
+  // location, such as a removable memory card or an internal memory bank. The
+  // least-significant 16 bits identify a logical partition of that physical
+  // storage."
+  inline uint32_t Store2Storage(uint32_t store) {
+    return ((store + 1) << 16) | 0x0001;
   }
   static inline uint32_t Storage2Store(uint32_t storage) {
     return (storage >> 16) - 1;

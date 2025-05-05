@@ -116,13 +116,9 @@ USBFilesystem pf5(myusb);
 USBFilesystem pf6(myusb);
 USBFilesystem pf7(myusb);
 USBFilesystem pf8(myusb);
-USBFilesystem *filesystem_list[] = {&pf1, &pf2, &pf3, &pf4, &pf5, &pf6, &pf7, &pf8};
-
-// Quick and dirty
-// Quick and dirty
-#define CNT_USBFS  (sizeof(filesystem_list)/sizeof(filesystem_list[0]))
-uint32_t filesystem_list_store_ids[CNT_USBFS] = {0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL};
-char  filesystem_list_display_name[CNT_USBFS][20];
+USBFilesystem *usb_filesystem_list[] = {&pf1, &pf2, &pf3, &pf4, &pf5, &pf6, &pf7, &pf8};
+const int nfs_usb = sizeof(usb_filesystem_list)/sizeof(USBFilesystem *);
+char usb_filesystem_list_display_name[nfs_usb][20];
 #endif
 
 // =======================================================================
@@ -204,11 +200,13 @@ void setup()
   delay(500);
 
   #if USE_MSC == 1
+  DBGSerial.println("\nInitializing USB MSC drives...");
   myusb.begin();
-  //DBGSerial.print("Initializing MSC Drives ...");
-  //DBGSerial.println("\nInitializing USB MSC drives...");
-  //DBGSerial.println("MSC and  initialized.");
-  checkMSCChanges();
+  for (int i=0; i < nfs_usb; i++) {
+    snprintf(usb_filesystem_list_display_name[i], 20, "USB Disk %d", i + 1);
+    MTP.addFilesystem(*usb_filesystem_list[i], usb_filesystem_list_display_name[i]);
+  }
+  DBGSerial.println("USB MSC initialized.");
   #endif
 
   //Serial.printf("USBPHY1_TX = %08X\n", USBPHY1_TX);
@@ -232,38 +230,20 @@ void loop()
     switch (command) {
     case '1':
       // first dump list of storages:
-      fsCount = MTP.getFilesystemCount();
-      DBGSerial.printf("\nDump Storage list(%u)\n", fsCount);
-      for (uint32_t ii = 0; ii < fsCount; ii++) {
-        DBGSerial.printf("store:%u storage:%x name:%s fs:%x pn:", ii,
-                         MTP.Store2Storage(ii), MTP.getFilesystemNameByIndex(ii),
-                         (uint32_t)MTP.getFilesystemByIndex(ii));
-    /*    char dest[12];     // Destination string
-        char key[] = "MSC";
-        strncpy(dest, MTP.getFilesystemNameByIndex(ii), 3);
-        if(strcmp(key, dest) == 0) {
-          DBGSerial.println(getFSPN(ii));
-          DBGSerial.println("USB Storage");
-        } else {
-          DBGSerial.println(getFSPN(ii));
-        }
-     */
-          DBGSerial.println(getFSPN(ii));
-      } 
-      //DBGSerial.println("\nDump Index List");
-      //MTP.storage()->dumpIndexList();
+      MTP.printFilesystemsInfo();
+      //Serial.println("\nIndex List");
+      //MTP.printIndexList();
       break;
     case '2':
-      if (storage_index < MTP.getFilesystemCount()) {
+      myfs = MTP.getFilesystemByIndex(storage_index);
+      current_store = storage_index;
+      if (myfs) {
         DBGSerial.printf("Storage Index %u Name: %s Selected\n", storage_index,
-        MTP.getFilesystemNameByIndex(storage_index));
-        myfs = MTP.getFilesystemByIndex(storage_index);
-        current_store = storage_index;
+          MTP.getNameByIndex(storage_index));
       } else {
         DBGSerial.printf("Storage Index %u out of range\n", storage_index);
       }
       break;
-
     case 'l': listFiles(); break;
     case 'e': eraseFiles(); break;
     case 's':
@@ -280,7 +260,7 @@ void loop()
     case 'x': stopLogging(); break;
     case'r':
       DBGSerial.println("Reset");
-      MTP.send_DeviceResetEvent();
+      MTP.reset();
       break;
     case 'd': dumpLog(); break;
     case 'b':
@@ -324,10 +304,7 @@ void loop()
     while (DBGSerial.read() != -1) ; // remove rest of characters.
   } else {
     #if USE_MSC == 1
-    checkMSCChanges();
-    #endif
-    #if USE_SD == 1
-    checkSDChanges();
+    myusb.Task();
     #endif
     MTP.loop();
   }

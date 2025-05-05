@@ -1,5 +1,3 @@
-#include "Arduino.h"
-
 #define NDAT 128L
 #define NCH_ACQ 1
 #define NCH_I2S 4
@@ -15,18 +13,14 @@
 // PIN  13 RXD0
 // PIN  38 RXD1
 
-#include "MTP_Teensy.h"
-#include "SD.h"
-
-#if defined(__IMXRT1062__)
-#include "usb_mtp.h"
-#endif
+#include <MTP_Teensy.h>
 
 #define USE_SD 1
 #define USE_LITTLEFS 1 // set to zero if no LtttleFS is existing or to be used
 
 /****  Start device specific change area  ****/
 #if USE_SD == 1
+#include <SD.h>
 // edit SPI to reflect your configuration (following is for T4.1)
 #define SD_MOSI 11
 #define SD_MISO 12
@@ -53,9 +47,6 @@ LittleFS_RAM
     ramfs[nfs]; // needs to be declared if LittleFS is used in storage.h
 #endif
 
-MTPStorage storage;
-MTPD mtpd(&storage);
-
 void storage_configure() {
 #if USE_SD == 1
 #if defined SD_SCK
@@ -71,7 +62,7 @@ void storage_configure() {
         while (1)
           ;
       };
-      storage.addFilesystem(sdx[ii], sd_str[ii]);
+      MTP.addFilesystem(sdx[ii], sd_str[ii]);
     } else if (cs[ii] < BUILTIN_SDCARD) {
       pinMode(cs[ii], OUTPUT);
       digitalWriteFast(cs[ii], HIGH);
@@ -80,7 +71,7 @@ void storage_configure() {
         while (1)
           ;
       }
-      storage.addFilesystem(sdx[ii], sd_str[ii]);
+      MTP.addFilesystem(sdx[ii], sd_str[ii]);
     }
     uint64_t totalSize = sdx[ii].totalSize();
     uint64_t usedSize = sdx[ii].usedSize();
@@ -99,7 +90,7 @@ void storage_configure() {
         while (1)
           ;
       }
-      storage.addFilesystem(ramfs[ii], lfs_str[ii]);
+      MTP.addFilesystem(ramfs[ii], lfs_str[ii]);
     }
     uint64_t totalSize = ramfs[ii].totalSize();
     uint64_t usedSize = ramfs[ii].usedSize();
@@ -127,7 +118,8 @@ void setup() {
     ;
   Serial.println("MTP logger");
 
-  usb_mtp_configure();
+  MTP.begin();
+
   storage_configure();
 
   acq_init(93750); // is fixed for this example, to be modified below
@@ -146,7 +138,7 @@ void loop() {
   state = check_filing(state);
   //
   if (state < 0)
-    mtpd.loop();
+    MTP.loop();
   else
     state = do_logger(0, state);
 
@@ -191,6 +183,8 @@ uint32_t *data_buffer =
     (uint32_t *)extmem_malloc(MAXBUF * 128 * sizeof(uint32_t));
 #else
 #if defined(ARDUINO_TEENSY41)
+#define MAXBUF (46) // 138 kB
+#elif defined(ARDUINO_TEENSY_MICROMOD)
 #define MAXBUF (46) // 138 kB
 #elif defined(ARDUINO_TEENSY40)
 #define MAXBUF (46) // 138 kB
