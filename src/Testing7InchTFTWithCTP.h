@@ -97,10 +97,10 @@
 * This definition determines whether the Teensy is using the attached TSL2561 Light Sensor.
 * Comment this line out if not using the External TSL2561 chip connected on the TWI Bus.
 *******************************************************************************************************************/
-//#define TSL2561_INSTALLED 1      // This flag determines whether the Teensy is using the TSL2561 Sensor.
+#define TSL2561_INSTALLED 1      // This flag determines whether the Teensy is using the TSL2561 Sensor.
 #if defined(TSL2561_INSTALLED)
     #include "Tsl2561.h"        // Include the Library for the TSL2561 Luminosity Sensor.
-    #include <Tsl2561Util.h>    // Include the Library Utility for the TSL2561 Luminosity Sensor.
+    #include "Tsl2561Util.h"    // Include the Library Utility for the TSL2561 Luminosity Sensor.
 #endif
 
 /*******************************************************************************************************************
@@ -254,13 +254,13 @@ struct SensorState
 { //xx bytes
     
     #if defined(BME680_INSTALLED)
-        float BME680TemperatureC;           //32 bits (4 bytes).
-        float BME680TemperatureF;           //32 bits (4 bytes).
-        float BME680Baro_Pressure;          //32 bits (4 bytes).
-        float BME680Relative_Humidity;      //32 bits (4 bytes).
-        float BME680gasSensor;              // This sensor measures particulate matter in the air.
-        float BME680altitude;               // Altitude is calculated from the Baro_Pressure.
-        bool  BME680DataValid;               // Valid Data Flag for BME680.
+        float BME680TemperatureC = 0;           //32 bits (4 bytes).
+        float BME680TemperatureF = 0;           //32 bits (4 bytes).
+        float BME680Baro_Pressure = 0;          //32 bits (4 bytes).
+        float BME680Relative_Humidity = 0;      //32 bits (4 bytes).
+        float BME680gasSensor = 0;              // This sensor measures particulate matter in the air.
+        float BME680altitude = 0;               // Altitude is calculated from the Baro_Pressure.
+        bool  BME680DataValid = false;               // Valid Data Flag for BME680.
     #endif
 
     #if defined(TMP117_INSTALLED)
@@ -447,8 +447,9 @@ struct touchedPoints
 #define DEBUG_SUB_NUMERIC_KEYPAD                        // Show the details of the sub numeric keypad.
 #define DEBUG_SUB_TFT_PRINT_KEYPAD_MESSAGE              // Show the details of the sub TFT print keypad message.
 #define DEBUG_SUB_TFT_PRINT_KEYPAD_ANSWER               // Show the details of the sub TFt print keypad answer.
+//#define DEBUG_BME680_GET_SENSOR_DATA                    // Show the details of the sub Get Sensor Data from the BME680.
 
-//#define PRINT_TIME_ON_TERMINAL              true
+#define PRINT_TIME_ON_TERMINAL              true
 //#define DEBUG_PLAY_WAVE_FILES               true
 //#define DEBUG_PLAY_WAVE_FILES_ERRORS        true
 
@@ -459,6 +460,7 @@ struct touchedPoints
 //#define DEBUG_LOOP_2_MINUTE_COUNT                       // Display the detail workings for debugging the Loop two minute Count code.
 //#define DEBUG_LOOP_MIDNIGHT_TIME                        // Display the detail workings for debugging the Loop Midnight hour code.
 //#define DEBUG_LOOP_TFTSTATUS_LINE_INFO                  // Display the detail working for debugging the Loop TFT status line outputs.
+#define DEBUG_LOOP_BME680_OUTPUT
 //#define DEBUG_LOOP_TEMPSENSORS_CALIBRATION              // Display the Temp Sensors Calibration data debug info in the Main Loop.
 //#define DEBUG_LOOP_TSL2561                              // Display the details working for debugging the Main Loop code for the TSL2561.
 //#define DEBUG_LOOP_TSL2561_TEST_GAINS                   // Display the various gains & sensitivities of the Luminosity Sensor.
@@ -470,7 +472,7 @@ struct touchedPoints
 
 //#define DEBUG_DAYOFMONTH_FOR_TESTING                    // Change the naming of the RamDisk file day of the month for testing purposes.
 
-//#define DEBUG_GPS_LOOP_MESSAGES                         // Display the details for debugging GPS info in the Main Loop Code.
+#define DEBUG_GPS_LOOP_MESSAGES                         // Display the details for debugging GPS info in the Main Loop Code.
 //#define DEBUG_PRINT_DIRECTORY_SUB                       // Display the detail workings for debugging the Print Directory code.
 //#define DEBUG_RESTARTGPS_GPSMODULE_DEBUG                // Show the details of the debug output of the GPS/GNSS built-in debug output.
 //#define DEBUG_GPSOUTPUTDATA_GPSMODULE_DEBUG             // Show the details of the debug output of the GPS/GNSS built-in debug output.

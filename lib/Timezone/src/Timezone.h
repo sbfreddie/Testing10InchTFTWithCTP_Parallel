@@ -24,7 +24,7 @@ enum month_t {Jan=1, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec};
 // or when standard time begins.
 struct TimeChangeRule
 {
-    char abbrev[6];    // five chars max
+    char abbrev[6];    // Six chars max
     uint8_t week;      // First, Second, Third, Fourth, or Last week of the month
     uint8_t dow;       // day of week, 1=Sun, 2=Mon, ... 7=Sat
     uint8_t month;     // 1=Jan, 2=Feb, ... 12=Dec

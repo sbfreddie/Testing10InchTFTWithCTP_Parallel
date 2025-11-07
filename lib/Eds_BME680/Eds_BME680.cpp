@@ -170,6 +170,7 @@ bool BME680_Class::begin()
 {
   return begin(I2C_STANDARD_MODE, 0, &Wire);  // Initialize I2C with standard speed, allow any i2c address, using i2c bus number given or standard Wire. (begin(NULL,NULL, &Wire1))
 }  // of method begin()
+
 bool BME680_Class::begin(const uint32_t i2cSpeed, TwoWire *theWire)
 {
   /*!

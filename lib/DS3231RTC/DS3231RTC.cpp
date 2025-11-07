@@ -18,7 +18,7 @@
 #include <Arduino.h>
 
 #if defined (__AVR_ATtiny84__) || defined(__AVR_ATtiny85__) || (__AVR_ATtiny2313__)
-#include <TinyWireM.h>
+#include <TinyWire2M.h>
 #define Wire TinyWireM
 #else
 #include <Wire.h>
@@ -35,7 +35,7 @@
 #define DS3231_AGING_OFFSET 0x10
 
 DS3231RTC::DS3231RTC() {
-  Wire.begin();
+  Wire2.begin();
 }
   
 
@@ -62,28 +62,28 @@ bool DS3231RTC::set(time_t t) {
 bool DS3231RTC::read(tmElements_t &tm) {
 
   uint8_t sec;
-  Wire.beginTransmission(DS3231_ADDRESS);
+  Wire2.beginTransmission(DS3231_ADDRESS);
 
-  Wire.write((uint8_t)0x00); 
+  Wire2.write((uint8_t)0x00); 
 
-  if (Wire.endTransmission() != 0) {
+  if (Wire2.endTransmission() != 0) {
     exists = false;
     return false;
   }
   exists = true;
 
   // request the 7 data fields   (secs, min, hr, dow, date, mth, yr)
-  Wire.requestFrom(DS3231_ADDRESS, tmNbrFields);
-  if (Wire.available() < tmNbrFields) return false;
+  Wire2.requestFrom(DS3231_ADDRESS, tmNbrFields);
+  if (Wire2.available() < tmNbrFields) return false;
 
-  sec = Wire.read();
+  sec = Wire2.read();
   tm.Second = bcd2dec(sec & 0x7f);   
-  tm.Minute = bcd2dec(Wire.read() );
-  tm.Hour =   bcd2dec(Wire.read() & 0x3f);  // mask assumes 24hr clock
-  tm.Wday = bcd2dec(Wire.read() );
-  tm.Day = bcd2dec(Wire.read() );
-  tm.Month = bcd2dec(Wire.read() );
-  tm.Year = y2kYearToTm((bcd2dec(Wire.read())));
+  tm.Minute = bcd2dec(Wire2.read() );
+  tm.Hour =   bcd2dec(Wire2.read() & 0x3f);  // mask assumes 24hr clock
+  tm.Wday = bcd2dec(Wire2.read() );
+  tm.Day = bcd2dec(Wire2.read() );
+  tm.Month = bcd2dec(Wire2.read() );
+  tm.Year = y2kYearToTm((bcd2dec(Wire2.read())));
 
   return true;
 }
@@ -485,43 +485,43 @@ uint8_t DS3231RTC::dec2twos(int8_t decimal) {
 // Read multiple register into buffer
 uint8_t DS3231RTC::readRegisters(uint8_t regAddr, uint8_t* buffer, uint8_t byteCount) {
 
-  Wire.beginTransmission((uint8_t) DS3231_ADDRESS);
-  Wire.write(regAddr);
-  Wire.endTransmission();
+  Wire2.beginTransmission((uint8_t) DS3231_ADDRESS);
+  Wire2.write(regAddr);
+  Wire2.endTransmission();
 
-  Wire.requestFrom((uint8_t) DS3231_ADDRESS, byteCount);
+  Wire2.requestFrom((uint8_t) DS3231_ADDRESS, byteCount);
 
   for (uint8_t x = 0; x < byteCount; ++x) {
-    buffer[x] = Wire.read();
+    buffer[x] = Wire2.read();
   }
 
-  return Wire.endTransmission();
+  return Wire2.endTransmission();
 }
 
 // Write multiple register from buffer
 uint8_t DS3231RTC::writeRegisters(uint8_t regAddr, uint8_t* buffer, uint8_t byteCount) {
   
-  Wire.beginTransmission((uint8_t) DS3231_ADDRESS);
-  Wire.write(regAddr);
+  Wire2.beginTransmission((uint8_t) DS3231_ADDRESS);
+  Wire2.write(regAddr);
 
   for (uint8_t x = 0; x < byteCount; ++x) {
-    Wire.write(buffer[x]);
+    Wire2.write(buffer[x]);
   }
 
-  return Wire.endTransmission();
+  return Wire2.endTransmission();
 }
 
 // Read a single register
 uint8_t DS3231RTC::readRegister(uint8_t regAddr) {
 
-  Wire.beginTransmission(DS3231_ADDRESS);
-  Wire.write(regAddr);
-  Wire.endTransmission();
+  Wire2.beginTransmission(DS3231_ADDRESS);
+  Wire2.write(regAddr);
+  Wire2.endTransmission();
 
-  Wire.requestFrom(DS3231_ADDRESS, (int)1);
+  Wire2.requestFrom(DS3231_ADDRESS, (int)1);
   
-  uint8_t regRead = Wire.read();
-  Wire.endTransmission();
+  uint8_t regRead = Wire2.read();
+  Wire2.endTransmission();
 
   return regRead;
 }
@@ -529,11 +529,11 @@ uint8_t DS3231RTC::readRegister(uint8_t regAddr) {
 // Write a single register
 uint8_t DS3231RTC::writeRegister(uint8_t regAddr, uint8_t data) {
 
-  Wire.beginTransmission(DS3231_ADDRESS);
-  Wire.write(regAddr);
-  Wire.write(data);
+  Wire2.beginTransmission(DS3231_ADDRESS);
+  Wire2.write(regAddr);
+  Wire2.write(data);
 
-  return Wire.endTransmission();
+  return Wire2.endTransmission();
 }
 
 
